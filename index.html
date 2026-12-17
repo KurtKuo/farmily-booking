@@ -294,6 +294,127 @@
         .group-head p { flex: 1 1 100%; }
         .date-note button { width: 100%; justify-content: center; text-align: center; }
       }
+
+      /* 預約清單／座位安排切換：兩顆大按鈕 */
+      .view-tabs { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+      .view-tabs button {
+        border: 0; cursor: pointer; border-radius: var(--radius); min-width: 0;
+        padding: 1rem 0.5rem; font-size: 1.45rem; font-weight: 900; white-space: pre-line;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--surface); color: var(--text);
+      }
+      .view-tabs button[aria-pressed="true"] { background: var(--berry); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .view-tabs button[aria-pressed="true"] { color: #2a0d16; } }
+      .badge.seat { background: var(--accent); color: var(--on-accent); }
+
+      /* 確認付款／確認預約前：這一場還剩幾位，滿了紅字提醒喬時間 */
+      .capacity {
+        margin-top: 0.95rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--green-soft); color: var(--accent);
+        font-size: 1.3rem; font-weight: 900; line-height: 1.6;
+      }
+      .capacity.full { background: var(--berry-soft); color: var(--berry); font-size: 1.4rem; }
+
+      /* 座位安排：上午／下午各 6 桌，每桌 10 位，一場 60 位 */
+      .seat-view { margin-top: 1.25rem; }
+      .seat-title { margin: 0; font-size: 2rem; font-weight: 900; }
+      .seat-hint {
+        margin-top: 0.9rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--amber-soft); color: var(--amber);
+        font-size: 1.3rem; font-weight: 800; line-height: 1.65;
+      }
+      .seat-done {
+        margin-top: 0.8rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--green-soft); color: var(--accent);
+        font-size: 1.35rem; font-weight: 900; line-height: 1.6;
+      }
+      .pool-tabs { margin-top: 1rem; display: grid; gap: 0.65rem; }
+      .pool-tabs button {
+        border: 0; cursor: pointer; border-radius: var(--radius); min-width: 0;
+        padding: 0.9rem 1rem; font-size: 1.35rem; font-weight: 900; line-height: 1.5;
+        background: var(--surface); color: var(--text);
+      }
+      .pool-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+      .seat-pool-name { margin: 1.1rem 0 0; font-size: 1.6rem; font-weight: 900; }
+      .seat-summary { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
+      .seat-summary .box { background: var(--surface); border-radius: var(--radius); padding: 0.9rem 0.4rem; text-align: center; min-width: 0; }
+      .seat-summary .box b { display: block; font-size: 2.2rem; font-weight: 900; line-height: 1.2; }
+      .seat-summary .box span { font-size: 1.1rem; font-weight: 800; color: var(--dim); }
+      .seat-summary .box.full b { color: var(--berry); }
+      .seat-h { margin: 1.6rem 0 0; font-size: 1.7rem; font-weight: 900; }
+      .wait-list { margin-top: 0.8rem; display: grid; gap: 0.65rem; }
+      .wait-list button {
+        border: 3px solid var(--border); cursor: pointer; border-radius: var(--radius); min-width: 0;
+        padding: 0.9rem 1.1rem; font-size: 1.45rem; font-weight: 900; text-align: left;
+        background: var(--surface); color: var(--text);
+      }
+      .wait-list button small { display: block; margin-top: 0.2rem; font-size: 1.15rem; font-weight: 700; color: var(--dim); }
+      .wait-list button[aria-pressed="true"] { border-color: var(--berry); background: var(--berry-soft); }
+      .tables { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: 0.75rem; }
+      .table-card { background: var(--surface); border: 3px solid var(--accent); border-radius: var(--radius); padding: 0.9rem; min-width: 0; }
+      .table-card.full { border-color: var(--border); }
+      .table-card.over { border-color: var(--berry); }
+      .table-card h3 { margin: 0; font-size: 2rem; font-weight: 900; }
+      .table-card .remain { font-size: 1.25rem; font-weight: 900; color: var(--accent); }
+      .table-card.full .remain { color: var(--dim); }
+      .table-card.over .remain { color: var(--berry); }
+      .seat-dots { margin: 0.35rem 0; font-size: 1.15rem; letter-spacing: 0.12em; color: var(--accent); }
+      .assigned { margin-top: 0.5rem; display: grid; gap: 0.45rem; }
+      .assigned button {
+        border: 0; cursor: pointer; border-radius: 12px; min-width: 0;
+        padding: 0.6rem 0.7rem; font-size: 1.2rem; font-weight: 900; text-align: left;
+        background: var(--green-soft); color: var(--accent);
+      }
+      .assigned button[disabled] { opacity: 0.55; }
+      .assign-btn {
+        width: 100%; margin-top: 0.7rem; border: 0; cursor: pointer; border-radius: 999px;
+        padding: 0.75rem 0.5rem; font-size: 1.25rem; font-weight: 900;
+        background: var(--berry); color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) { .assign-btn { color: #2a0d16; } }
+      .assign-btn[disabled] { background: var(--bg); color: var(--dim); }
+      .seat-msg {
+        position: sticky;
+        bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        margin-top: 1.1rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--text); color: var(--bg);
+        font-size: 1.3rem; font-weight: 900; line-height: 1.55; text-align: center;
+      }
+      .seat-note { margin-top: 1rem; font-size: 1.15rem; font-weight: 700; line-height: 1.65; color: var(--dim); }
+
+      /* 套裝確認前選確定日期：週末快選大按鈕＋日期選擇器，選好才看得到剩幾位 */
+      .confirm-box {
+        margin-top: 0.95rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--amber-soft); color: var(--text);
+      }
+      .confirm-box .confirm-title { margin: 0; font-size: 1.45rem; font-weight: 900; line-height: 1.5; }
+      .confirm-box .confirm-sub { margin: 0.35rem 0 0; font-size: 1.2rem; font-weight: 700; line-height: 1.6; color: var(--dim); }
+      .weekend-options { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+      .weekend-options button {
+        border: 3px solid var(--border); cursor: pointer; border-radius: var(--radius); min-width: 0;
+        padding: 0.8rem 0.4rem; font-size: 1.35rem; font-weight: 900; line-height: 1.45;
+        background: var(--surface); color: var(--text);
+      }
+      .weekend-options button[aria-pressed="true"] { border-color: var(--berry); background: var(--berry); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .weekend-options button[aria-pressed="true"] { color: #2a0d16; } }
+      .confirm-date-input {
+        margin-top: 0.65rem; display: flex; align-items: center; gap: 0.6rem; min-width: 0;
+        background: var(--surface); border-radius: var(--radius); padding: 0.35rem 0.9rem;
+      }
+      .confirm-date-input span { flex: none; font-size: 1.2rem; font-weight: 900; color: var(--dim); }
+      .confirm-date-input input[type="date"] {
+        width: 100%; max-width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text);
+        font-size: 1.35rem; font-weight: 800; padding: 0.55rem 0;
+      }
+      .confirm-box .capacity { margin-top: 0.8rem; }
+      .capacity.warn { background: var(--surface); color: var(--amber); }
+      details.date-edit { margin-top: 0.95rem; }
+      details.date-edit summary {
+        cursor: pointer; border-radius: 999px; padding: 0.7rem 1.2rem; text-align: center;
+        background: var(--bg); color: var(--dim); font-size: 1.2rem; font-weight: 900; list-style: none;
+      }
+      details.date-edit summary::-webkit-details-marker { display: none; }
+      details.date-edit .confirm-box { margin-top: 0.65rem; }
     </style>
   </head>
   <body>
@@ -340,13 +461,21 @@
       </header>
 
       <div class="mode-bar">
-        <span class="mode-name" id="mode-name">家人模式（只能看）</span>
+        <span class="mode-name" id="mode-name">家人模式（看預約・排座位）</span>
         <span class="mode-actions">
           <button type="button" id="refresh-btn">↻ 重新整理</button>
           <button type="button" id="lock-btn">🔒 上鎖</button>
         </span>
       </div>
 
+      <nav class="view-tabs" aria-label="切換畫面">
+        <button type="button" id="view-list-btn" aria-pressed="true">📋 預約清單</button>
+        <button type="button" id="view-seat-btn" aria-pressed="false">🪑 座位安排</button>
+      </nav>
+
+      <div class="notice" id="notice" role="status" hidden></div>
+
+      <div id="list-view">
       <section class="banner" id="banner" aria-live="polite">
         <p class="big" id="banner-text">目前沒有等你核對的匯款</p>
         <p class="updated" id="updated-text"></p>
@@ -375,8 +504,12 @@
         <input id="search" type="search" inputmode="tel" placeholder="搜尋電話後四碼" aria-label="搜尋電話" />
       </label>
 
-      <div class="notice" id="notice" role="status" hidden></div>
       <div id="list"></div>
+      </div>
+
+      <section class="seat-view" id="seat-view" hidden aria-label="座位安排">
+        <div id="seat-body"></div>
+      </section>
 
       <footer>
         <a class="sheet" id="sheet-link" href="#" target="_blank" rel="noreferrer" hidden>開啟彙總試算表</a>
@@ -385,10 +518,11 @@
     </main>
 
     <script>
-      // 即時橋樑（加密）：預約資料即時向 Google 試算表的 Apps Script 橋樑 v2 讀取，
+      // 即時橋樑（加密）：預約資料即時向 Google 試算表的 Apps Script 橋樑 v4 讀取，
       // 不再是快照。橋樑網址與通行碼（token）不以明文放在頁面裡，而是用密碼加密：
-      // 家人密碼 6 碼解開 family（只能看，姓名由橋樑在伺服器端先遮罩），
-      // 管理密碼 8 碼解開 manager（完整姓名、可直接改狀態寫回試算表）。
+      // 家人密碼 6 碼解開 family（看預約＋安排座位，姓名由橋樑在伺服器端先遮罩），
+      // 管理密碼 8 碼解開 manager（完整姓名、可改狀態、套裝確定日期和座位寫回試算表）。
+      // 套裝下午場與單項 DIY 下午場共用同 6 桌、一起算 60 位；上午單項另 60 位。
       // 加密參數：PBKDF2-SHA256 600000 次迭代導出 AES-256-GCM 金鑰，
       // salt 16 bytes、iv 12 bytes 隨機，data 為 base64(ciphertext||authTag)。
       // payload 格式：{ bridgeUrl, token }，manager 另有 sheetUrl。
@@ -407,6 +541,15 @@
       var notice = "";
       var busyId = null;
       var confirmCancelId = null;
+      var view = "list"; // "list" 預約清單 | "seat" 座位安排
+      var seatPoolKey = null; // 座位安排目前看哪一場
+      var seatSelectedId = null; // 已點選、等著放進桌子的客人
+      var seatMsg = "";
+      var busySeatId = null;
+      var confirmOverId = null; // 這一場滿了還要確認時，要再按一次的那一筆（套裝含所選日期）
+      var bridgeVersion = 0; // 橋樑 list 回傳的版本；舊版沒有版本欄位＝3 以下，存不了確定日期
+      var confirmDates = {}; // 管理者在卡片上選的套裝確定日期（booking id -> YYYY-MM-DD），確認時存回試算表
+      var cardWarn = null; // { id, text }：顯示在該張卡片裡的提醒（例如還沒選日期）
 
       function b64ToBytes(b64) {
         var bin = atob(b64);
@@ -490,9 +633,10 @@
 
       // 橋樑回傳兩張工作表的原始列（含表頭列），欄位順序與彙總試算表一致：
       // 套裝報名：時間戳記/姓名/手機/LINE/場次/參加/陪同/未滿3歲/小朋友/後五碼/
-      //   匯款金額/備註/確認事項/應收金額/匯款期限/逾期提醒/狀態（Q 欄）
+      //   匯款金額/備註/確認事項/應收金額/匯款期限/逾期提醒/狀態（Q 欄）/座位桌號（R 欄）/
+      //   確定日期（S 欄，橋樑 v4 在管理確認付款時寫入；客人表單只填週六／週日）
       // 單項DIY預約：時間戳記/姓名/手機/LINE/五項數量/希望日期/希望時段/大人/
-      //   小朋友/小朋友資訊/備註/確認事項/應收金額/狀態（R 欄）
+      //   小朋友/小朋友資訊/備註/確認事項/應收金額/狀態（R 欄）/座位桌號（S 欄）
       function parseSheetRows(data) {
         var out = [];
         (data["套裝報名"] || []).forEach(function (row, i) {
@@ -508,7 +652,7 @@
             rawTimestamp: row[0] == null ? "" : String(row[0]),
             submittedAt: formatSubmitted(row[0]),
             name: name, phone: phone, lineName: cellStr(row[3]),
-            sessionPref: cellStr(row[4]), eventDate: null, timeSlot: "14:00–15:30",
+            sessionPref: cellStr(row[4]), eventDate: dateOfCell(row[18]), timeSlot: "14:00–15:30",
             participants: participants, companions: companions, toddlers: cellNum(row[7]),
             adults: 0, children: 0, items: [],
             amountDue: sheetAmount > 0 ? sheetAmount : participants * 600 + companions * 200,
@@ -516,6 +660,8 @@
             last5: last5, kidsInfo: cellStr(row[8]),
             remarks: cellStr(row[11]), confirmItems: cellStr(row[12]),
             payDeadline: dateOfCell(row[14]) || (submittedDate ? addDaysStr(submittedDate, 3) : null),
+            // R 欄「座位桌號」（橋樑寫入）：A–F，空白＝待安排
+            table: /^[A-F]$/.test(cellStr(row[17])) ? cellStr(row[17]) : "",
             status: TEXT_TO_STATUS[cellStr(row[16])] || (last5 ? "pending_check" : "pending_payment")
           });
         });
@@ -540,6 +686,8 @@
             amountPaid: null, last5: "", kidsInfo: cellStr(row[13]),
             remarks: cellStr(row[14]), confirmItems: cellStr(row[15]),
             payDeadline: null,
+            // S 欄「座位桌號」（橋樑寫入）：A–F，空白＝待安排
+            table: /^[A-F]$/.test(cellStr(row[18])) ? cellStr(row[18]) : "",
             status: TEXT_TO_STATUS[cellStr(row[17])] || "pending_confirm"
           });
         });
@@ -568,17 +716,18 @@
       }
 
       function loadBookings() {
-        if (!mode || !BRIDGE_URL) return;
+        if (!mode || !BRIDGE_URL) return Promise.resolve();
         loadState = "loading";
         loadError = "";
         render();
-        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+        return bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
           if (!json.ok) {
             loadState = "error";
             loadError = json.error || "橋樑回傳錯誤";
             render();
             return;
           }
+          bridgeVersion = Number(json.version) || 0;
           BOOKINGS = parseSheetRows(json.data || {});
           loadState = "ok";
           UPDATED_AT = "即時讀取試算表・" + new Intl.DateTimeFormat("zh-TW", {
@@ -592,7 +741,11 @@
         });
       }
 
-      function setBookingStatus(b, nextStatus) {
+      // 改狀態。套裝確認付款（nextStatus=confirmed）時，opts.eventDate 是管理者
+      // 選的確定日期，會跟狀態一起存回試算表（橋樑 v4 寫 S 欄「確定日期」）；
+      // opts.overAck 表示管理者已看過「滿了喬時間」提醒、確定還是要確認。
+      function setBookingStatus(b, nextStatus, opts) {
+        opts = opts || {};
         if (mode !== "manager" || busyId) return;
         busyId = b.id;
         confirmCancelId = null;
@@ -601,27 +754,64 @@
         // 不送 timestamp 給橋樑比對：list 回傳的時間戳記經 JSON 轉換後，
         // 格式與橋樑端 ts.toISOString() 不一定一致（手動填的測試資料、
         // 小數秒／時區表示法不同），會一直誤判「資料已變動」改不了狀態。
-        // 改在寫入前先即時重讀清單，核對同一工作表同一列的姓名＋電話
-        // 還是原來那組客人，才送出 setStatus（不帶 timestamp 欄位，
-        // 橋樑端就跳過時間戳記比對）；列被刪／排序換人就中止並刷新畫面，
-        // 不會改錯客人。
+        // 改在寫入前先即時重讀清單，核對同一工作表同一列的姓名＋電話＋狀態
+        // 還是原來那組客人，並用最新資料再算一次這一場剩幾位（別人剛確認
+        // 可能已把場次塞滿），才送出 setStatus；列被刪／排序換人／狀態已被
+        // 改過就中止並刷新畫面，不會改錯客人。
         bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
           if (!json.ok) throw new Error(json.error || "橋樑回傳錯誤");
+          bridgeVersion = Number(json.version) || 0;
           BOOKINGS = parseSheetRows(json.data || {});
           var cur = BOOKINGS.filter(function (x) {
             return x.sheet === b.sheet && x.row === b.row;
           })[0];
-          if (!cur || cur.name !== b.name || cur.phone !== b.phone) {
+          if (!cur || cur.name !== b.name || cur.phone !== b.phone || cur.status !== b.status) {
             busyId = null;
-            notice = "資料已變動：這一列已不是原來那組客人，已重新整理，請確認後再按一次。";
+            confirmOverId = null;
+            notice = "資料已變動：這一列已不是原來那組客人（或狀態已被改過），已重新整理，請確認後再按一次。";
             render();
             return null;
           }
-          return bridgeCall({
+          if (nextStatus === "confirmed") {
+            var dateStr = cur.source === "package" ? (opts.eventDate || cur.eventDate || "") : (cur.eventDate || "");
+            var sess = sessionOf(cur);
+            if (cur.source === "package" && !dateStr) {
+              busyId = null;
+              cardWarn = { id: b.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場還剩幾位。" };
+              notice = "";
+              render();
+              return null;
+            }
+            if (cur.source === "package" && bridgeVersion < 4) {
+              busyId = null;
+              cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。" };
+              notice = "";
+              render();
+              return null;
+            }
+            if (dateStr && sess !== "時段未填" && !opts.overAck) {
+              var confirmedPeople = poolConfirmedPeople(poolKey(dateStr, sess), cur.id);
+              var remain = SESSION_CAP - confirmedPeople;
+              if (peopleCount(cur) > remain) {
+                busyId = null;
+                confirmOverId = b.id + "|" + dateStr;
+                notice = "⏰ " + poolLabel(dateStr, sess) + "已確認 " + confirmedPeople +
+                  " 人，只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
+                  " 人。請先跟客人喬時間；確定還是要確認，再按一次確認按鈕。";
+                render();
+                return null;
+              }
+            }
+          }
+          var payload = {
             token: BRIDGE_TOKEN, action: "setStatus",
-            sheet: b.sheet, row: b.row,
+            sheet: b.sheet, row: b.row, phone: b.phone,
             status: STATUS_TEXT[nextStatus]
-          });
+          };
+          if (nextStatus === "confirmed" && b.source === "package") {
+            payload.eventDate = opts.eventDate || b.eventDate;
+          }
+          return bridgeCall(payload);
         }).then(function (json) {
           if (!json) return;
           busyId = null;
@@ -630,16 +820,190 @@
             render();
             return;
           }
+          confirmOverId = null;
+          cardWarn = null;
           var cur = BOOKINGS.filter(function (x) {
             return x.sheet === b.sheet && x.row === b.row;
           })[0];
-          if (cur) cur.status = nextStatus;
-          notice = "已更新：" + (b.name || "這組客人") + " → " + STATUS_LABEL[nextStatus] + "（已寫回試算表）";
+          if (cur) {
+            cur.status = nextStatus;
+            if (nextStatus === "confirmed" && cur.source === "package") {
+              cur.eventDate = opts.eventDate || cur.eventDate;
+              delete confirmDates[b.id];
+              seatPoolKey = poolOf(cur).key;
+            }
+            if (nextStatus === "cancelled") cur.table = "";
+          }
+          notice = "已更新：" + (b.name || "這組客人") + " → " + STATUS_LABEL[nextStatus] +
+            (nextStatus === "confirmed" && b.source === "package" && (opts.eventDate || b.eventDate)
+              ? "・確定日期 " + dateLabel(opts.eventDate || b.eventDate) + " 下午場"
+              : "") + "（已寫回試算表）";
+          render();
+          var wantDate = nextStatus === "confirmed" && b.source === "package"
+            ? (opts.eventDate || b.eventDate) : null;
+          loadBookings().then(function () {
+            if (!wantDate) return;
+            var after = BOOKINGS.filter(function (x) {
+              return x.sheet === b.sheet && x.row === b.row;
+            })[0];
+            if (after && after.eventDate !== wantDate) {
+              notice = "⏰ 狀態已確認，但確定日期沒有存進試算表（橋樑可能還是舊版）。請更新橋樑 v4 後，在這張卡片上補選確定日期。";
+              render();
+            }
+          });
+        }).catch(function (err) {
+          busyId = null;
+          notice = "改狀態失敗：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認部署存取權是「任何人」後再試。";
+          render();
+        });
+      }
+
+      // 已確認套裝改／補確定日期（例如舊資料還沒選日期，或跟客人喬到別天）：
+      // 存回試算表 S 欄；新日期下午場滿了先提醒喬時間，再按一次才真的改。
+      function setEventDate(b, dateStr, overAck) {
+        if (mode !== "manager" || busyId || !dateStr) return;
+        if (bridgeVersion < 4) {
+          cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來選日期。" };
+          render();
+          return;
+        }
+        busyId = b.id;
+        notice = "正在存確定日期…";
+        render();
+        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+          if (!json.ok) throw new Error(json.error || "橋樑回傳錯誤");
+          bridgeVersion = Number(json.version) || 0;
+          BOOKINGS = parseSheetRows(json.data || {});
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (!cur || cur.name !== b.name || cur.phone !== b.phone ||
+              cur.source !== "package" || cur.status !== "confirmed") {
+            busyId = null;
+            confirmOverId = null;
+            notice = "資料已變動：這一列已不是原來那組已確認的套裝客人，已重新整理，請再選一次日期。";
+            render();
+            return null;
+          }
+          if (!overAck) {
+            var confirmedPeople = poolConfirmedPeople(poolKey(dateStr, "下午場"), cur.id);
+            var remain = SESSION_CAP - confirmedPeople;
+            if (peopleCount(cur) > remain) {
+              busyId = null;
+              confirmOverId = "date:" + b.id + "|" + dateStr;
+              notice = "⏰ " + poolLabel(dateStr, "下午場") + "已確認 " + confirmedPeople +
+                " 人，只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
+                " 人。請先跟客人喬時間；確定還是要改這天，再按一次存日期按鈕。";
+              render();
+              return null;
+            }
+          }
+          return bridgeCall({
+            token: BRIDGE_TOKEN, action: "setEventDate",
+            sheet: b.sheet, row: b.row, phone: b.phone, eventDate: dateStr
+          });
+        }).then(function (json) {
+          if (!json) return;
+          busyId = null;
+          if (!json.ok) {
+            notice = json.error === "不支援的操作"
+              ? "⏰ 確定日期還沒存起來：橋樑還是舊版。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來選一次。"
+              : "存日期失敗：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
+            render();
+            return;
+          }
+          confirmOverId = null;
+          cardWarn = null;
+          delete confirmDates[b.id];
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (cur) {
+            cur.eventDate = dateStr;
+            seatPoolKey = poolOf(cur).key;
+          }
+          notice = "已存確定日期：" + (b.name || "這組客人") + "・" + dateLabel(dateStr) + " 下午場（已寫回試算表）";
           render();
           loadBookings();
         }).catch(function (err) {
           busyId = null;
-          notice = "改狀態失敗：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認部署存取權是「任何人」後再試。";
+          notice = "存日期失敗：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認網路後再試。";
+          render();
+        });
+      }
+
+      // 安排／移出座位：家人和管理者都可以，寫回試算表「座位桌號」欄（橋樑 v4）。
+      // table 為 "A"–"F"，空字串＝移出、回到待安排。
+      // 跟改狀態一樣，寫入前先即時重讀，核對同一列還是原來那組客人。
+      function setSeat(b, table) {
+        if (!mode || busySeatId) return;
+        busySeatId = b.id;
+        seatMsg = "正在存座位安排…";
+        render();
+        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+          if (!json.ok) throw new Error(json.error || "橋樑回傳錯誤");
+          BOOKINGS = parseSheetRows(json.data || {});
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          bridgeVersion = Number(json.version) || 0;
+          if (!cur || cur.name !== b.name || cur.phone !== b.phone || cur.status !== "confirmed") {
+            busySeatId = null;
+            seatSelectedId = null;
+            seatMsg = "資料已變動：這一列已不是原來那組已確認的客人，已重新整理，請再安排一次。";
+            render();
+            return null;
+          }
+          // 還沒選確定日期的套裝先不排桌（桌子是依日期＋場次算的）
+          if (table && poolOf(cur).key.indexOf("nodate|") === 0) {
+            busySeatId = null;
+            seatSelectedId = null;
+            seatMsg = "⏰ 這組還沒選確定日期，請管理者先在預約清單選好日期，再回來排座位。";
+            render();
+            return null;
+          }
+          // 用最新資料再算一次這一桌剩幾位，避免家人同時排把桌子塞爆
+          if (table) {
+            var poolKeyNow = poolOf(cur).key;
+            var usedNow = BOOKINGS.reduce(function (s, x) {
+              return x.status === "confirmed" && x.id !== cur.id && x.table === table &&
+                poolOf(x).key === poolKeyNow ? s + peopleCount(x) : s;
+            }, 0);
+            if (peopleCount(cur) > TABLE_CAP - usedNow) {
+              busySeatId = null;
+              seatMsg = "⏰ " + table + " 桌剛被排了，只剩 " + Math.max(TABLE_CAP - usedNow, 0) +
+                " 位，放不下 " + peopleCount(cur) + " 人，請換一桌。";
+              render();
+              return null;
+            }
+          }
+          return bridgeCall({
+            token: BRIDGE_TOKEN, action: "setTable",
+            sheet: b.sheet, row: b.row, phone: b.phone, table: table
+          });
+        }).then(function (json) {
+          if (!json) return;
+          busySeatId = null;
+          if (!json.ok) {
+            seatMsg = json.error === "不支援的操作"
+              ? "⏰ 座位還沒存起來：試算表橋樑還是舊版。請管理者在電腦把橋樑程式碼更新到 v4 確定日期版並重新部署（選新版本），再回來安排一次。"
+              : "座位沒存起來：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
+            render();
+            return;
+          }
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (cur) cur.table = table;
+          seatSelectedId = null;
+          seatMsg = table
+            ? "已安排：" + displayName(b) + " → " + table + " 桌（已存回試算表）"
+            : displayName(b) + " 已移出，回到待安排";
+          render();
+          loadBookings();
+        }).catch(function (err) {
+          busySeatId = null;
+          seatMsg = "座位沒存起來：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認網路後再試。";
           render();
         });
       }
@@ -687,6 +1051,110 @@
         return b.source === "package"
           ? b.participants + b.companions + b.toddlers
           : b.adults + b.children;
+      }
+      function displayName(b) {
+        return mode === "manager" ? (b.name || "（未填姓名）") : maskName(b.name);
+      }
+
+      // 座位容量：共用同 6 桌（A–F），每桌 10 位，一場最多 60 位。
+      // 「一場」依日期＋上午／下午分：下午場套裝（管理確認時選的確定日期）
+      // 與單項 DIY 下午場合併一起算 60 位；上午場只有單項 DIY，另算 60 位。
+      // 還沒選確定日期的套裝不佔任何一場，確認前選好日期才計算。
+      var TABLES = ["A", "B", "C", "D", "E", "F"];
+      var TABLE_CAP = 10;
+      var SESSION_CAP = 60;
+      function sessionOf(b) {
+        if (b.source === "package") return "下午場";
+        var slot = b.timeSlot || "";
+        return /上午|早上|(^|\D)10\s*[:：]/.test(slot) ? "上午場"
+          : /下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(slot) ? "下午場"
+          : "時段未填";
+      }
+      function poolKey(dateStr, sess) { return dateStr + "|" + sess; }
+      function poolLabel(dateStr, sess) {
+        return dateLabel(dateStr) + " " + sess +
+          (sess === "下午場" ? "（套裝＋單項共用 6 桌）" : "（單項 DIY 6 桌）");
+      }
+      // overrideDate：套裝確認前管理者剛選的確定日期，先用它算那一場剩幾位
+      function poolOf(b, overrideDate) {
+        var dateStr = overrideDate || b.eventDate || "";
+        var sess = sessionOf(b);
+        if (!dateStr || sess === "時段未填") {
+          return {
+            key: "nodate|" + b.source + "|" + sess,
+            label: b.source === "package"
+              ? "套裝・還沒選確定日期"
+              : "單項 DIY・" + (dateStr ? dateLabel(dateStr) + " " : "日期未填・") + sess,
+            sort: "9999|" + b.source,
+            date: "", session: sess
+          };
+        }
+        return {
+          key: poolKey(dateStr, sess),
+          label: poolLabel(dateStr, sess),
+          sort: dateStr + "|" + (sess === "上午場" ? "0" : "1"),
+          date: dateStr, session: sess
+        };
+      }
+      // 這一場已確認的人數（只有金額／預約確認過的才佔位，待匯款不佔）
+      function poolConfirmedPeople(key, excludeId) {
+        return BOOKINGS.reduce(function (s, b) {
+          return b.status === "confirmed" && b.id !== excludeId && poolOf(b).key === key
+            ? s + peopleCount(b) : s;
+        }, 0);
+      }
+      // 確認前容量提醒：這一場已確認幾人、還剩幾位、這組放不放得下
+      function capacityHtml(dateStr, sess, party, excludeId) {
+        var confirmedPeople = poolConfirmedPeople(poolKey(dateStr, sess), excludeId);
+        var remain = SESSION_CAP - confirmedPeople;
+        var label = poolLabel(dateStr, sess);
+        if (party <= remain) {
+          return '<div class="capacity">🪑 ' + esc(label) + "已確認 " + confirmedPeople +
+            " 人，還剩 " + remain + " 位。這組 " + party + " 人，確認後剩 " +
+            (remain - party) + " 位。</div>";
+        }
+        return '<div class="capacity full">⏰ 這一場滿了！' + esc(label) + "已確認 " +
+          confirmedPeople + " 人，只剩 " + Math.max(remain, 0) + " 位，這組 " + party +
+          " 人放不下。請先跟客人喬時間，再確認。</div>";
+      }
+      // 接下來 4 個週六／週日，給管理者快選確定日期（大按鈕，不用慢慢滑日期）
+      function nextWeekendOptions() {
+        var out = [];
+        var cursor = todayTaipei();
+        while (out.length < 4) {
+          var p = cursor.split("-").map(Number);
+          var dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+          if (dow === 0 || dow === 6) out.push(cursor);
+          cursor = addDaysStr(cursor, 1);
+        }
+        return out;
+      }
+      function shortDateLabel(dateStr) {
+        var p = dateStr.split("-").map(Number);
+        var weekday = ["日", "一", "二", "三", "四", "五", "六"][
+          new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+        return p[1] + "月" + p[2] + "日 週" + weekday +
+          (dateStr === todayTaipei() ? "（今天）" : "");
+      }
+      function seatPools() {
+        var map = {};
+        BOOKINGS.forEach(function (b) {
+          if (b.status !== "confirmed") return;
+          var p = poolOf(b);
+          if (!map[p.key]) {
+            map[p.key] = { key: p.key, label: p.label, sort: p.sort, bookings: [], people: 0, unassigned: 0 };
+          }
+          map[p.key].bookings.push(b);
+          map[p.key].people += peopleCount(b);
+          if (!b.table) map[p.key].unassigned++;
+        });
+        return Object.keys(map).map(function (k) { return map[k]; })
+          .sort(function (a, b) { return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; });
+      }
+      function tableUsed(pool, table) {
+        return pool.bookings.reduce(function (s, b) {
+          return b.table === table ? s + peopleCount(b) : s;
+        }, 0);
       }
 
       var filter = "all";
@@ -737,9 +1205,25 @@
       function packageDateNoteHtml() {
         var n = unassignedPackageCount();
         if (!n) return "";
-        return '<div class="date-note">提醒：另有 ' + n + " 組「莓好幸福套裝」只填了週六／週日、還沒敲定日期，" +
-          "所以不會出現在單日清單裡。<br />" +
+        return '<div class="date-note">提醒：另有 ' + n + " 組「莓好幸福套裝」還沒選確定日期（客人只填了週六／週日），" +
+          "所以不會出現在單日清單裡。管理確認付款時選好日期，就會出現在那一天。<br />" +
           '<button type="button" data-view-unassigned="1">看待敲定日期的套裝（' + n + "）</button></div>";
+      }
+
+      // 套裝確定日期快選：接下來 4 個週六／週日大按鈕＋其他日期選擇器
+      function datePickerHtml(b, selected, title, sub, extraHtml) {
+        var html = '<div class="confirm-box"><p class="confirm-title">' + esc(title) + "</p>" +
+          '<p class="confirm-sub">' + esc(sub) + "</p>" +
+          '<div class="weekend-options" role="group" aria-label="快選確定日期">' +
+          nextWeekendOptions().map(function (d) {
+            return '<button type="button" data-confirm-date="' + esc(b.id) + "|" + d +
+              '" aria-pressed="' + (selected === d) + '">' + esc(shortDateLabel(d)) + "</button>";
+          }).join("") + "</div>" +
+          '<label class="confirm-date-input"><span>其他日期</span>' +
+          '<input type="date" data-confirm-date-input="' + esc(b.id) + '" value="' + esc(selected) +
+          '" min="' + todayTaipei() + '" aria-label="選確定日期" /></label>';
+        if (extraHtml) html += extraHtml;
+        return html + "</div>";
       }
 
       function cardHtml(b) {
@@ -752,12 +1236,12 @@
         var html = '<article class="card"><div class="badges">';
         html += '<span class="badge ' + b.source + '">' + (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "</span>";
         html += '<span class="badge ' + b.status + '">' + STATUS_LABEL[b.status] + "</span>";
+        if (b.status === "confirmed" && b.table) html += '<span class="badge seat">🪑 ' + b.table + " 桌</span>";
         if (overdue) html += '<span class="badge overdue">⚠ 匯款逾期</span>';
         if (dueToday) html += '<span class="badge pending_payment">今天是匯款期限</span>';
         html += "</div>";
 
-        var showName = mode === "manager" ? (b.name || "（未填姓名）") : maskName(b.name);
-        html += '<div class="who"><h3>' + esc(showName) + "</h3>";
+        html += '<div class="who"><h3>' + esc(displayName(b)) + "</h3>";
         if (b.lineName) html += '<span class="line-name">LINE：' + esc(mode === "manager" ? b.lineName : maskName(b.lineName)) + "</span>";
         if (b.phone) {
           html += '<a class="phone" href="tel:' + esc(phoneDigits) + '" aria-label="打電話給這組客人">📞 ' + esc(b.phone) + "</a>";
@@ -766,13 +1250,20 @@
 
         html += '<p class="what">' + esc(
           b.source === "package"
-            ? (b.sessionPref || "場次未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
+            ? (b.eventDate
+                ? dateLabel(b.eventDate) + " 下午場 " + (b.timeSlot || "") +
+                  (b.sessionPref ? "・客人填：" + b.sessionPref : "")
+                : (b.sessionPref || "場次未填") + " 下午場 " + (b.timeSlot || "") + "・還沒選確定日期") +
+              "・" + whatText(b)
             : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
         ) + "</p>";
 
         html += '<div class="facts">';
         html += '<div class="fact"><span class="label">應收金額</span><span class="value">' + money(b.amountDue) + "</span></div>";
         if (b.source === "package") {
+          html += '<div class="fact"><span class="label">確定日期（下午場）</span><span class="value' +
+            (b.eventDate ? "" : " dim") + '">' +
+            esc(b.eventDate ? shortDateLabel(b.eventDate) : "還沒選") + "</span></div>";
           html += '<div class="fact' + (b.last5 ? " hot" : "") + '"><span class="label">匯款後五碼</span><span class="value' + (b.last5 ? "" : " dim") + '">' + esc(b.last5 || "未填") + "</span></div>";
         }
         if (b.amountPaid != null) {
@@ -792,13 +1283,66 @@
 
         if (mode === "manager") {
           var busy = busyId === b.id;
+          var party = peopleCount(b);
+          var selectedDate = confirmDates[b.id] || b.eventDate || "";
+          var warnHtml = cardWarn && cardWarn.id === b.id
+            ? '<div class="capacity full">' + esc(cardWarn.text) + "</div>" : "";
+          var bridgeWarnHtml = bridgeVersion < 4
+            ? '<div class="capacity full">⏰ 橋樑還是舊版，確定日期存不回試算表。請先在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。</div>'
+            : "";
+          // 套裝確認付款前：先選確定日期，依那天下午場（套裝＋單項共用 6 桌 60 位）
+          // 顯示還剩幾位；滿了紅字提醒⏰喬時間，確認按鈕要再按一次才真的確認。
+          if (b.source === "package" && (b.status === "pending_check" || b.status === "pending_payment")) {
+            var extra = warnHtml || bridgeWarnHtml || (!selectedDate
+              ? '<div class="capacity warn">⏰ 請先選確定日期。選好後會顯示那天下午場還剩幾位，滿了要先跟客人喬時間。</div>'
+              : capacityHtml(selectedDate, "下午場", party, b.id));
+            html += datePickerHtml(b, selectedDate,
+              "📅 確認前先選確定日期（下午場）",
+              "客人填：" + (b.sessionPref || "場次未填") +
+                "。下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；確認時日期會存回試算表。",
+              extra);
+          } else if (b.source === "diy" && b.status === "pending_confirm") {
+            // 單項確認前一樣先看那一場剩幾位：下午場與套裝合併算，上午場另算 60 位
+            var sess = sessionOf(b);
+            html += warnHtml || (b.eventDate && sess !== "時段未填"
+              ? capacityHtml(b.eventDate, sess, party, b.id)
+              : '<div class="capacity warn">⏰ 這組日期／時段未填，算不出這一場剩幾位，請先跟客人確認日期和時段。</div>');
+          } else if (b.source === "package" && b.status === "confirmed") {
+            // 已確認套裝：舊資料補選日期，或跟客人喬到別天時改日期
+            var extra2 = warnHtml || bridgeWarnHtml || (!selectedDate
+              ? '<div class="capacity warn">⏰ 這組已確認但還沒選確定日期，選好存起來才會進座位安排。</div>'
+              : selectedDate === b.eventDate
+                ? '<div class="capacity">🪑 ' + esc(poolLabel(b.eventDate, "下午場")) + "已確認 " +
+                  poolConfirmedPeople(poolKey(b.eventDate, "下午場")) + " 人，還剩 " +
+                  Math.max(SESSION_CAP - poolConfirmedPeople(poolKey(b.eventDate, "下午場")), 0) +
+                  " 位（已含這組 " + party + " 人）。</div>"
+                : capacityHtml(selectedDate, "下午場", party, b.id));
+            var dateOverLabel = confirmOverId === "date:" + b.id + "|" + selectedDate
+              ? "⏰ 滿了，確定還是改這天？" : null;
+            var picker = datePickerHtml(b, selectedDate,
+              b.eventDate ? "📅 改確定日期（下午場）" : "📅 補選確定日期（下午場）",
+              "客人填：" + (b.sessionPref || "場次未填") +
+                "。下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位。",
+              extra2) +
+              '<div class="card-actions"><button type="button" class="primary" data-set-date="' +
+              esc(b.id) + '"' + (busy || !selectedDate ? " disabled" : "") + ">" +
+              (dateOverLabel || (b.eventDate ? "存成這一天" : "存確定日期")) + "</button></div>";
+            html += b.eventDate
+              ? '<details class="date-edit"' +
+                ((selectedDate && selectedDate !== b.eventDate) || warnHtml ? " open" : "") +
+                "><summary>📅 改確定日期（目前 " + esc(shortDateLabel(b.eventDate)) + "）</summary>" +
+                picker + "</details>"
+              : picker;
+          }
+          var confirmLabel = confirmOverId && confirmOverId.indexOf(b.id + "|") === 0
+            ? "⏰ 滿了，確定還是要確認？" : null;
           html += '<div class="card-actions">';
           if (b.status === "pending_check") {
-            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 核對正確・確認收款</button>";
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">" + (confirmLabel || (selectedDate ? "✓ 核對正確・確認收款" : "先選確定日期，再確認收款")) + "</button>";
           } else if (b.status === "pending_confirm") {
-            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 確認預約</button>";
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">" + (confirmLabel || "✓ 確認預約") + "</button>";
           } else if (b.status === "pending_payment") {
-            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 已收款・確認</button>";
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">" + (confirmLabel || (selectedDate ? "✓ 已收款・確認" : "先選確定日期，再確認")) + "</button>";
           } else if (b.status === "cancelled") {
             var restore = b.source === "package" ? (b.last5 ? "pending_check" : "pending_payment") : "pending_confirm";
             html += '<button type="button" data-set-status="' + esc(b.id) + "|" + restore + '"' + (busy ? " disabled" : "") + ">恢復預約</button>";
@@ -826,22 +1370,169 @@
         return active.length + " 組 · 共 " + people + " 人 · 應收 " + money(due) + "（已確認 " + money(confirmed) + "）";
       }
 
+      function errorBoxHtml() {
+        return '<div class="state-box"><h2>連不上預約資料</h2>' +
+          "<p>密碼沒問題，是試算表橋樑還沒接通。請管理者在電腦上這樣做：</p>" +
+          "<ol><li>開彙總試算表 →「擴充功能」→「Apps Script」，確認貼的是 v4 確定日期版程式碼並存檔</li>" +
+          "<li>「部署」→「管理部署作業」→ 編輯（鉛筆）</li>" +
+          "<li>版本選「新版本」，存取權選「任何人」→「部署」</li>" +
+          "<li>回到這頁，按下方「重新整理」</li></ol>" +
+          '<p class="detail">橋樑回應：' + esc(loadError) + "</p>" +
+          '<button type="button" class="reload" data-reload="1">↻ 重新整理</button></div>';
+      }
+
+      // 座位安排畫面：金額／預約確認後的客人才進來待安排；
+      // 點一組客人，再點 A–F 桌，自動扣位；放不下提醒換桌；點已安排的客人移出。
+      function renderSeat() {
+        var el = document.getElementById("seat-body");
+        var head = '<h2 class="seat-title">🪑 座位安排</h2>' +
+          '<p class="seat-hint">共用同 6 桌，每桌 10 位，一場最多 60 位。<br />' +
+          "下午場套裝＋單項 DIY 一起算 60 位；上午場單項 DIY 另算 60 位。<br />" +
+          "點一組客人，再點桌子，就安排好了。點已安排的客人可以移出。</p>";
+        var msg = seatMsg ? '<div class="seat-msg" role="status">' + esc(seatMsg) + "</div>" : "";
+        if (loadState === "loading" && BOOKINGS.length === 0) {
+          el.innerHTML = head +
+            '<div class="empty"><div class="icon" aria-hidden="true">🍓</div>' +
+            "<h2>讀取中…</h2><p>正在向試算表讀取最新預約</p></div>" + msg;
+          return;
+        }
+        if (loadState === "error") {
+          el.innerHTML = head + errorBoxHtml() + msg;
+          return;
+        }
+        var pools = seatPools();
+        if (!pools.length) {
+          el.innerHTML = head +
+            '<div class="empty"><div class="icon" aria-hidden="true">🪑</div>' +
+            "<h2>還沒有已確認的客人</h2>" +
+            "<p>金額確認後，客人會自動出現在這裡待安排。</p></div>" + msg;
+          return;
+        }
+        var pool = pools.filter(function (p) { return p.key === seatPoolKey; })[0];
+        if (!pool) {
+          pool = pools.filter(function (p) {
+            return p.unassigned > 0 && p.key.indexOf("nodate|") !== 0;
+          })[0] || pools.filter(function (p) { return p.key.indexOf("nodate|") !== 0; })[0] || pools[0];
+          seatPoolKey = pool.key;
+        }
+        var isNoDate = pool.key.indexOf("nodate|") === 0;
+        // 還沒選日期的場次：就算之前排過桌也要先補日期，全部列出來提醒
+        var waiting = isNoDate ? pool.bookings.slice()
+          : pool.bookings.filter(function (b) { return !b.table; });
+        var selected = waiting.filter(function (b) { return b.id === seatSelectedId; })[0] || null;
+        if (!selected) seatSelectedId = null;
+        var seatedPeople = pool.bookings.reduce(function (s, b) {
+          return b.table ? s + peopleCount(b) : s;
+        }, 0);
+        var remain = SESSION_CAP - pool.people;
+
+        var html = head;
+        if (pools.length > 1) {
+          html += '<div class="pool-tabs" role="group" aria-label="選場次">' + pools.map(function (p) {
+            return '<button type="button" data-seat-pool="' + esc(p.key) + '" aria-pressed="' + (p.key === pool.key) + '">' +
+              esc(p.label) + "<br />已確認 " + p.people + " 人" +
+              (p.key.indexOf("nodate|") === 0 ? "・先選日期才能排座位"
+                : "・還剩 " + Math.max(SESSION_CAP - p.people, 0) + " 位") +
+              (p.unassigned ? "・待安排 " + p.unassigned + " 組" : "") + "</button>";
+          }).join("") + "</div>";
+        } else {
+          html += '<h3 class="seat-pool-name">' + esc(pool.label) + "</h3>";
+        }
+        html += '<div class="seat-summary">' +
+          '<div class="box"><b>' + pool.people + "</b><span>已確認人數</span></div>" +
+          '<div class="box"><b>' + seatedPeople + "</b><span>已安排人數</span></div>" +
+          (isNoDate
+            ? '<div class="box full"><b>' + pool.bookings.length + "</b><span>待選日期組數</span></div>"
+            : '<div class="box' + (remain < 0 ? " full" : "") + '"><b>' + Math.max(remain, 0) + "</b><span>還可接人數</span></div>") +
+          "</div>";
+        if (!isNoDate && remain < 0) {
+          html += '<div class="capacity full">⏰ 這一場已確認 ' + pool.people +
+            " 人，超過 60 位上限，請跟客人喬時間。</div>";
+        }
+
+        if (isNoDate) {
+          html += '<div class="capacity full">⏰ 這幾組已確認，但還沒選確定日期，先不排桌。' +
+            (mode === "manager"
+              ? "請回「預約清單」在卡片上補選確定日期，存好後就會進那天下午場的座位安排。"
+              : "請管理者先選好確定日期，之後就能在這裡排座位。") + "</div>";
+        }
+        html += '<h3 class="seat-h">還沒安排的客人（' + waiting.length + " 組）</h3>";
+        if (!waiting.length) {
+          html += '<p class="seat-done">全部客人都安排好了 ✅</p>';
+        } else {
+          html += '<div class="wait-list">' + waiting.map(function (b) {
+            return '<button type="button" data-seat-pick="' + esc(b.id) + '" aria-pressed="' + (b.id === seatSelectedId) + '"' +
+              (isNoDate ? " disabled" : "") + ">" +
+              esc(displayName(b)) + "・" + peopleCount(b) + " 人" +
+              "<small>" + esc((b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "・" + whatText(b)) + "</small></button>";
+          }).join("") + "</div>";
+        }
+        if (isNoDate) {
+          html += '<p class="seat-note">桌子是依日期＋場次算的：下午場套裝＋單項共用同 6 桌 60 位，上午場單項另 60 位。</p>';
+          html += msg;
+          el.innerHTML = html;
+          return;
+        }
+
+        html += '<h3 class="seat-h">桌子（A–F 桌）</h3><div class="tables">';
+        html += TABLES.map(function (t) {
+          var used = tableUsed(pool, t);
+          var left = TABLE_CAP - used;
+          var dots = "";
+          for (var i = 0; i < TABLE_CAP; i++) dots += i < used ? "●" : "○";
+          var assigned = pool.bookings.filter(function (b) { return b.table === t; });
+          var card = '<section class="table-card' + (left < 0 ? " over" : left === 0 ? " full" : "") + '">' +
+            "<h3>" + t + " 桌</h3>" +
+            '<div class="remain">已坐 ' + used + " 人・" +
+            (left >= 0 ? "剩 " + left + " 位" : "超過 " + (-left) + " 位！") + "</div>" +
+            '<div class="seat-dots" aria-hidden="true">' + dots + "</div>";
+          if (assigned.length) {
+            card += '<div class="assigned">' + assigned.map(function (b) {
+              return '<button type="button" data-seat-remove="' + esc(b.id) + '"' + (busySeatId ? " disabled" : "") + ">" +
+                esc(displayName(b)) + "・" + peopleCount(b) + " 人（點此移出）</button>";
+            }).join("") + "</div>";
+          }
+          card += '<button type="button" class="assign-btn" data-seat-table="' + t + '"' +
+            (!selected || busySeatId ? " disabled" : "") + ">" +
+            (selected ? "把客人放進 " + t + " 桌" : "先點上面客人") + "</button></section>";
+          return card;
+        }).join("");
+        html += "</div>";
+
+        html += '<p class="seat-note">安排好的座位會存回試算表，家人打開都看得到同一份。' +
+          "<br />下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；上午場單項 DIY 另算 60 位。</p>";
+        html += msg;
+        el.innerHTML = html;
+      }
+
       function render() {
         var isManager = mode === "manager";
         document.getElementById("mode-name").textContent =
-          isManager ? "管理模式（完整姓名・可改狀態）" : "家人模式（只能看）";
+          isManager ? "管理模式（完整姓名・可改狀態）" : "家人模式（看預約・排座位）";
         document.getElementById("subtitle").textContent =
           isManager ? "管理者專用・完整姓名" : "家人管理者專用・姓名已遮罩";
         var sheetLink = document.getElementById("sheet-link");
         sheetLink.hidden = !isManager;
         if (isManager && SHEET_URL) sheetLink.href = SHEET_URL;
         document.getElementById("footer-note").innerHTML = isManager
-          ? "核對匯款正確後，按卡片上的確認按鈕，狀態會直接寫回試算表。<br />連結和密碼請勿轉傳給客人。"
-          : "這頁是給家人管理者看的，連結和密碼請勿轉傳給客人。<br />核對匯款、改狀態請用管理密碼進入。";
+          ? "套裝核對匯款正確後，先在卡片上選確定日期再確認，日期和狀態會一起寫回試算表。<br />下午場套裝＋單項共用同 6 桌 60 位，確認前會顯示還剩幾位，滿了會提醒喬時間。連結和密碼請勿轉傳給客人。"
+          : "這頁是給家人管理者看的，連結和密碼請勿轉傳給客人。<br />座位安排點上方「🪑 座位安排」；核對匯款、改狀態請用管理密碼進入。";
 
         var noticeEl = document.getElementById("notice");
         noticeEl.hidden = !notice;
         noticeEl.textContent = notice;
+
+        var unassignedConfirmed = BOOKINGS.filter(function (b) {
+          return b.status === "confirmed" && (!b.table || poolOf(b).key.indexOf("nodate|") === 0);
+        }).length;
+        var listBtn = document.getElementById("view-list-btn");
+        var seatBtn = document.getElementById("view-seat-btn");
+        listBtn.setAttribute("aria-pressed", String(view === "list"));
+        seatBtn.setAttribute("aria-pressed", String(view === "seat"));
+        seatBtn.textContent = "🪑 座位安排" +
+          (unassignedConfirmed ? "\n（待安排 " + unassignedConfirmed + " 組）" : "");
+        document.getElementById("list-view").hidden = view !== "list";
+        document.getElementById("seat-view").hidden = view !== "seat";
 
         var c = counts();
         var banner = document.getElementById("banner");
@@ -871,11 +1562,16 @@
         var dateSummary = document.getElementById("date-summary");
         if (selectedDate) {
           var dayList = bookingsOnDate(selectedDate);
+          var amPeople = poolConfirmedPeople(poolKey(selectedDate, "上午場"));
+          var pmPeople = poolConfirmedPeople(poolKey(selectedDate, "下午場"));
           dateSummary.innerHTML = "正在看：<strong>" + esc(dateLabel(selectedDate)) + "</strong>・" +
             (dayList.length
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
-              : "這天沒有單項 DIY 預約");
+              : "這天還沒有預約") +
+            "<br />上午場已確認 " + amPeople + " 人，還剩 " + Math.max(SESSION_CAP - amPeople, 0) +
+            " 位；下午場（套裝＋單項共用 6 桌）已確認 " + pmPeople + " 人，還剩 " +
+            Math.max(SESSION_CAP - pmPeople, 0) + " 位。";
         } else {
           dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
         }
@@ -905,6 +1601,10 @@
           btn.addEventListener("click", function () { filter = btn.getAttribute("data-filter"); render(); });
         });
 
+        if (view === "seat") {
+          renderSeat();
+          return;
+        }
         var listEl = document.getElementById("list");
         if (loadState === "loading" && BOOKINGS.length === 0) {
           listEl.innerHTML =
@@ -913,15 +1613,7 @@
           return;
         }
         if (loadState === "error") {
-          listEl.innerHTML =
-            '<div class="state-box"><h2>連不上預約資料</h2>' +
-            "<p>密碼沒問題，是試算表橋樑還沒接通。請管理者在電腦上這樣做：</p>" +
-            "<ol><li>開彙總試算表 →「擴充功能」→「Apps Script」，確認貼的是 v2 安全版程式碼並存檔</li>" +
-            "<li>「部署」→「管理部署作業」→ 編輯（鉛筆）</li>" +
-            "<li>版本選「新版本」，存取權選「任何人」→「部署」</li>" +
-            "<li>回到這頁，按下方「重新整理」</li></ol>" +
-            '<p class="detail">橋樑回應：' + esc(loadError) + "</p>" +
-            '<button type="button" class="reload" data-reload="1">↻ 重新整理</button></div>';
+          listEl.innerHTML = errorBoxHtml();
           return;
         }
         if (BOOKINGS.length === 0) {
@@ -936,7 +1628,7 @@
           listEl.innerHTML = selectedDate && !searchText.trim()
             ? '<div class="empty"><div class="icon" aria-hidden="true">🍓</div>' +
               "<h2>" + esc(dateLabel(selectedDate)) + "沒有預約</h2>" +
-              "<p>這天目前沒有單項 DIY 預約。<br />點上方「全部日期」看所有預約，或選其他日期。</p></div>" +
+              "<p>這天目前沒有預約（套裝選好確定日期後會出現在那一天）。<br />點上方「全部日期」看所有預約，或選其他日期。</p></div>" +
               packageDateNoteHtml()
             : '<div class="no-result"><p>這個篩選下沒有預約</p></div>';
           return;
@@ -1019,11 +1711,80 @@
         }
         var cancelBtn = e.target.closest("[data-cancel]");
         if (cancelBtn) { confirmCancelId = cancelBtn.getAttribute("data-cancel"); render(); return; }
+        // 快選確定日期：記下來並重算那天下午場還剩幾位；換日期後滿場提醒重新算
+        var dateBtn = e.target.closest("[data-confirm-date]");
+        if (dateBtn) {
+          var dp = dateBtn.getAttribute("data-confirm-date").split("|");
+          confirmDates[dp[0]] = dp[1];
+          confirmOverId = null;
+          cardWarn = null;
+          notice = "";
+          render();
+          return;
+        }
+        // 已確認套裝存／改確定日期
+        var setDateBtn = e.target.closest("[data-set-date]");
+        if (setDateBtn) {
+          var dateTarget = BOOKINGS.filter(function (x) {
+            return String(x.id) === setDateBtn.getAttribute("data-set-date");
+          })[0];
+          if (!dateTarget) return;
+          var chosen = confirmDates[dateTarget.id] || dateTarget.eventDate || "";
+          if (!chosen) {
+            cardWarn = { id: dateTarget.id, text: "⏰ 請先選確定日期，再按存日期。" };
+            render();
+            return;
+          }
+          if (chosen === dateTarget.eventDate) {
+            notice = "確定日期已經是 " + dateLabel(chosen) + "，不用再存。";
+            render();
+            return;
+          }
+          setEventDate(dateTarget, chosen,
+            confirmOverId === "date:" + dateTarget.id + "|" + chosen);
+          return;
+        }
         var statusBtn = e.target.closest("[data-set-status]");
         if (statusBtn) {
           var parts = statusBtn.getAttribute("data-set-status").split("|");
           var target = BOOKINGS.filter(function (x) { return String(x.id) === parts[0]; })[0];
-          if (target) setBookingStatus(target, parts[1]);
+          if (!target) return;
+          if (parts[1] === "confirmed") {
+            // 套裝確認付款一定要先選確定日期，日期會存回試算表
+            var chosenDate = target.source === "package"
+              ? (confirmDates[target.id] || target.eventDate || "") : (target.eventDate || "");
+            if (target.source === "package" && !chosenDate) {
+              cardWarn = { id: target.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場還剩幾位，滿了要先跟客人喬時間。" };
+              notice = "";
+              render();
+              return;
+            }
+            if (target.source === "package" && bridgeVersion < 4) {
+              cardWarn = { id: target.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。" };
+              notice = "";
+              render();
+              return;
+            }
+            // 這一場（依日期＋場次，下午場套裝＋單項合併）放不下時，
+            // 第一次按只提醒⏰喬時間，再按一次才真的確認
+            var sess = sessionOf(target);
+            var ackKey = target.id + "|" + chosenDate;
+            if (chosenDate && sess !== "時段未填" && confirmOverId !== ackKey &&
+                peopleCount(target) > SESSION_CAP -
+                  poolConfirmedPeople(poolKey(chosenDate, sess), target.id)) {
+              confirmOverId = ackKey;
+              notice = "⏰ " + poolLabel(chosenDate, sess) + "滿了，放不下這組 " +
+                peopleCount(target) + " 人。請先跟客人喬時間；確定還是要確認，再按一次確認按鈕。";
+              render();
+              return;
+            }
+            setBookingStatus(target, "confirmed", {
+              eventDate: chosenDate,
+              overAck: confirmOverId === ackKey
+            });
+            return;
+          }
+          setBookingStatus(target, parts[1]);
           return;
         }
         var btn = e.target.closest("[data-copy]");
@@ -1035,10 +1796,12 @@
           "姓名：" + (b.name || "（未填）") + (b.lineName ? "（LINE：" + b.lineName + "）" : ""),
           "電話：" + (b.phone || "（未填）"),
           (b.source === "package"
-            ? (b.sessionPref || "場次未填") + " " + (b.timeSlot || "")
+            ? (b.eventDate ? dateLabel(b.eventDate) + " 下午場" : (b.sessionPref || "場次未填") + "・還沒選確定日期") +
+              " " + (b.timeSlot || "")
             : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "")) + "・" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
+        if (b.status === "confirmed" && b.table) lines.push("座位：" + b.table + " 桌");
         var text = lines.join("\n");
         function done() {
           btn.textContent = "已複製 ✓";
@@ -1054,6 +1817,81 @@
           try { document.execCommand("copy"); } catch (err) {}
           document.body.removeChild(ta);
           done();
+        }
+      });
+
+      document.getElementById("list").addEventListener("change", function (e) {
+        var input = e.target.closest("[data-confirm-date-input]");
+        if (!input) return;
+        var id = input.getAttribute("data-confirm-date-input");
+        if (input.value) confirmDates[id] = input.value;
+        else delete confirmDates[id];
+        confirmOverId = null;
+        cardWarn = null;
+        notice = "";
+        render();
+      });
+
+      // 預約清單／座位安排切換
+      document.getElementById("view-list-btn").addEventListener("click", function () {
+        view = "list";
+        render();
+        window.scrollTo(0, 0);
+      });
+      document.getElementById("view-seat-btn").addEventListener("click", function () {
+        view = "seat";
+        render();
+        window.scrollTo(0, 0);
+      });
+
+      // 座位安排：選場次、點客人、點桌子放進去、點已安排移出
+      document.getElementById("seat-view").addEventListener("click", function (e) {
+        if (e.target.closest("[data-reload]")) { notice = ""; seatMsg = ""; loadBookings(); return; }
+        var poolBtn = e.target.closest("[data-seat-pool]");
+        if (poolBtn) {
+          seatPoolKey = poolBtn.getAttribute("data-seat-pool");
+          seatSelectedId = null;
+          seatMsg = "";
+          render();
+          return;
+        }
+        var pickBtn = e.target.closest("[data-seat-pick]");
+        if (pickBtn) {
+          var pickId = pickBtn.getAttribute("data-seat-pick");
+          var picked = BOOKINGS.filter(function (x) { return String(x.id) === pickId; })[0];
+          if (!picked) return;
+          if (seatSelectedId === picked.id) {
+            seatSelectedId = null;
+            seatMsg = "已取消選擇，請點一組客人";
+          } else {
+            seatSelectedId = picked.id;
+            seatMsg = "已選 " + displayName(picked) + " " + peopleCount(picked) + " 人，請點要坐的桌子";
+          }
+          render();
+          return;
+        }
+        var removeBtn = e.target.closest("[data-seat-remove]");
+        if (removeBtn) {
+          var removed = BOOKINGS.filter(function (x) {
+            return String(x.id) === removeBtn.getAttribute("data-seat-remove");
+          })[0];
+          if (removed) setSeat(removed, "");
+          return;
+        }
+        var tableBtn = e.target.closest("[data-seat-table]");
+        if (tableBtn) {
+          var table = tableBtn.getAttribute("data-seat-table");
+          var sel = BOOKINGS.filter(function (x) { return x.id === seatSelectedId; })[0];
+          if (!sel) return;
+          var pool = seatPools().filter(function (p) { return p.key === poolOf(sel).key; })[0];
+          var left = TABLE_CAP - (pool ? tableUsed(pool, table) : 0);
+          if (peopleCount(sel) > left) {
+            seatMsg = "⏰ " + table + " 桌只剩 " + Math.max(left, 0) + " 位，放不下 " +
+              peopleCount(sel) + " 人，請換一桌";
+            render();
+            return;
+          }
+          setSeat(sel, table);
         }
       });
 
@@ -1101,6 +1939,15 @@
         SHEET_URL = payload.sheetUrl || "";
         notice = "";
         confirmCancelId = null;
+        confirmOverId = null;
+        confirmDates = {};
+        cardWarn = null;
+        bridgeVersion = 0;
+        view = "list";
+        seatPoolKey = null;
+        seatSelectedId = null;
+        seatMsg = "";
+        busySeatId = null;
         selectedDate = null;
         filter = "all";
         pin = "";
@@ -1136,6 +1983,10 @@
       document.getElementById("refresh-btn").addEventListener("click", function () {
         notice = "";
         confirmCancelId = null;
+        confirmOverId = null;
+        cardWarn = null;
+        seatSelectedId = null;
+        seatMsg = "";
         loadBookings();
       });
       document.getElementById("lock-btn").addEventListener("click", function () {
@@ -1150,6 +2001,15 @@
         notice = "";
         busyId = null;
         confirmCancelId = null;
+        confirmOverId = null;
+        confirmDates = {};
+        cardWarn = null;
+        bridgeVersion = 0;
+        view = "list";
+        seatPoolKey = null;
+        seatSelectedId = null;
+        seatMsg = "";
+        busySeatId = null;
         selectedDate = null;
         filter = "all";
         pin = "";
