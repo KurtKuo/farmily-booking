@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>美麗田農園預約管理公開版</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f7ee;
+        --surface: #ffffff;
+        --text: #1d2b1f;
+        --dim: #5c6b5e;
+        --border: #d9e4d2;
+        --accent: #1e7a4c;
+        --on-accent: #ffffff;
+        --berry: #c2183f;
+        --berry-soft: #fbe3ea;
+        --green-soft: #e0f0e4;
+        --amber: #9a6200;
+        --amber-soft: #fbeecd;
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131a14;
+          --surface: #1e2820;
+          --text: #eef4ec;
+          --dim: #a9b8aa;
+          --border: #33453a;
+          --accent: #3fae72;
+          --on-accent: #0c1a10;
+          --berry: #ff7d9c;
+          --berry-soft: #44222e;
+          --green-soft: #22392a;
+          --amber: #f2c14e;
+          --amber-soft: #3d3319;
+        }
+      }
+      /* 整體字體放大約兩成（給爸媽看），用百分比保留使用者自己的字體設定 */
+      html { font-size: 118.75%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+        line-height: 1.55;
+        overflow-x: clip;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, summary, input { min-height: 2.75rem; font-family: inherit; }
+      /* 長字一律在格子裡換行，不超出框框 */
+      button, a, h1, h2, h3, p, li, span, label { overflow-wrap: anywhere; }
+      button { line-height: 1.35; text-align: center; max-width: 100%; }
+      main { max-width: 48rem; margin: 0 auto; padding: 0 0.85rem 2.5rem; }
+
+      /* Logo：美麗＋彩色田格（白／綠／粉／黃） */
+      header { margin-top: 1.75rem; text-align: center; }
+      .logo { display: inline-flex; flex-direction: column; align-items: center; }
+      .logo-row { display: flex; align-items: center; gap: 0.35rem; }
+      .logo-meili { font-size: 3.6rem; font-weight: 900; line-height: 1; letter-spacing: 0.04em; color: var(--berry); }
+      .logo-tian {
+        display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+        width: 3.4rem; height: 3.4rem; overflow: hidden;
+        border: 4px solid var(--berry); border-radius: 8px;
+      }
+      .logo-tian span:nth-child(1) { background: #ffffff; }
+      .logo-tian span:nth-child(2) { background: #2e9e6b; }
+      .logo-tian span:nth-child(3) { background: #f28ba8; }
+      .logo-tian span:nth-child(4) { background: #f5c542; }
+      .logo-farmily { margin-top: 0.45rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.55em; text-indent: 0.55em; color: var(--accent); }
+      h1 { margin: 0.9rem 0 0; font-size: 2rem; font-weight: 900; }
+      .subtitle { margin: 0.35rem 0 0; font-size: 1.25rem; font-weight: 700; color: var(--dim); }
+
+      .banner {
+        margin-top: 1.4rem; padding: 1.3rem 1.2rem; text-align: center;
+        background: var(--accent); color: var(--on-accent); border-radius: var(--radius);
+      }
+      .banner .big { margin: 0; font-size: 1.55rem; font-weight: 900; line-height: 1.45; }
+      .banner .updated { margin: 0.6rem 0 0; font-size: 1.15rem; font-weight: 700; opacity: 0.92; }
+
+      /* 選日期：今天／明天／全部＋日期選擇器，大字大按鈕給爸媽用 */
+      .date-bar {
+        margin-top: 1.25rem; background: var(--surface); border-radius: var(--radius);
+        padding: 1.1rem 1.1rem 1rem;
+      }
+      .date-bar h2 { margin: 0; font-size: 1.45rem; font-weight: 900; }
+      .date-quick { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
+      .date-quick button, .date-picker button {
+        border: 0; cursor: pointer; border-radius: var(--radius);
+        min-height: 3.6rem; min-width: 0; padding: 0.7rem 0.35rem;
+        font-size: 1.3rem; font-weight: 900; white-space: pre-line;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--bg); color: var(--text);
+      }
+      .date-quick button[aria-pressed="true"] { background: var(--berry); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .date-quick button[aria-pressed="true"] { color: #2a0d16; } }
+      .date-picker { margin-top: 0.65rem; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.65rem; }
+      .date-picker button { flex: 1 1 0; font-size: 1.2rem; padding: 0.7rem 0.5rem; }
+      .date-picker label {
+        flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 0.6rem;
+        background: var(--bg); border-radius: var(--radius); padding: 0.35rem 0.9rem;
+      }
+      .date-picker label span { flex: none; font-size: 1.2rem; font-weight: 900; color: var(--dim); }
+      .date-picker input[type="date"] {
+        width: 100%; max-width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text);
+        font-size: 1.35rem; font-weight: 800; padding: 0.55rem 0;
+      }
+      /* 寬螢幕才把前一天／選日期／後一天排同一列，手機改上下兩列才不擠 */
+      @media (min-width: 40rem) {
+        .date-picker { flex-wrap: nowrap; }
+        .date-picker button { flex: none; padding: 0.7rem 0.85rem; }
+        .date-picker label { flex: 1 1 auto; }
+      }
+      .date-summary { margin: 0.8rem 0 0; font-size: 1.25rem; font-weight: 800; line-height: 1.55; color: var(--dim); }
+      .date-summary strong { color: var(--berry); }
+      .date-note {
+        margin-top: 1.1rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        background: var(--amber-soft); color: var(--amber);
+        font-size: 1.2rem; font-weight: 800; line-height: 1.65;
+      }
+      .date-note button {
+        display: inline-flex; align-items: center; min-height: 3rem; margin-top: 0.6rem;
+        border: 0; cursor: pointer; border-radius: 999px; padding: 0.5rem 1.25rem;
+        font-size: 1.2rem; font-weight: 900; background: var(--surface); color: var(--amber);
+      }
+
+      nav.main-filters { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+      nav.main-filters button {
+        border: 0; cursor: pointer; border-radius: var(--radius); min-width: 0;
+        padding: 0.95rem 0.5rem; font-size: 1.35rem; font-weight: 900; white-space: pre-line;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--surface); color: var(--text);
+      }
+      nav.main-filters button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+      nav.main-filters button.urgent:not([aria-pressed="true"]) { background: var(--berry-soft); color: var(--berry); }
+
+      nav.more-filters { margin-top: 0.8rem; display: flex; flex-wrap: wrap; gap: 0.55rem; }
+      nav.more-filters button {
+        border: 0; cursor: pointer; border-radius: 999px; min-width: 0;
+        padding: 0.6rem 1.1rem; font-size: 1.15rem; font-weight: 800;
+        background: var(--surface); color: var(--dim);
+      }
+      nav.more-filters button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+      .search {
+        margin-top: 0.9rem; display: flex; align-items: center; gap: 0.6rem;
+        background: var(--surface); border-radius: var(--radius); padding: 0 1.1rem;
+      }
+      .search svg { flex: none; color: var(--dim); }
+      .search input {
+        width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text);
+        padding: 1rem 0; font-size: 1.3rem; outline: none;
+      }
+
+      .empty, .no-result {
+        margin-top: 1.5rem; background: var(--surface); border-radius: var(--radius);
+        padding: 2.2rem 1.5rem; text-align: center;
+      }
+      .empty .icon { font-size: 2.6rem; line-height: 1; }
+      .empty h2 { margin: 0.8rem 0 0; font-size: 1.5rem; font-weight: 900; }
+      .empty p, .no-result p { margin: 0.7rem 0 0; font-size: 1.25rem; line-height: 1.65; color: var(--dim); font-weight: 600; }
+
+      section.group { margin-top: 1.7rem; }
+      .group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; }
+      .group-head h2 { margin: 0; font-size: 1.85rem; font-weight: 900; min-width: 0; }
+      .group-head p { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--dim); min-width: 0; }
+      .cards { margin-top: 0.8rem; display: grid; gap: 0.85rem; }
+
+      article.card { background: var(--surface); border-radius: var(--radius); padding: 1.15rem; min-width: 0; }
+      .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .badge { border-radius: 999px; padding: 0.42rem 1rem; font-size: 1.15rem; font-weight: 900; max-width: 100%; text-align: center; }
+      .badge.package { background: var(--berry-soft); color: var(--berry); }
+      .badge.diy { background: var(--green-soft); color: var(--accent); }
+      .badge.pending_payment, .badge.pending_confirm { background: var(--amber-soft); color: var(--amber); }
+      .badge.pending_check { background: var(--berry-soft); color: var(--berry); }
+      .badge.confirmed { background: var(--green-soft); color: var(--accent); }
+      .badge.cancelled { background: var(--bg); color: var(--dim); text-decoration: line-through; }
+      .badge.overdue { background: var(--berry); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .badge.overdue { color: #2a0d16; } }
+
+      .who { margin-top: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+      .who h3 { margin: 0; font-size: 2rem; font-weight: 900; min-width: 0; }
+      .who .line-name { font-size: 1.15rem; font-weight: 800; color: var(--dim); min-width: 0; }
+      a.phone {
+        display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%;
+        min-height: 3rem; padding: 0.35rem 1.05rem; border-radius: 999px;
+        background: var(--green-soft); color: var(--accent);
+        font-size: 1.5rem; font-weight: 900; text-decoration: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; }
+
+      .facts { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.75rem; }
+      .fact { background: var(--bg); border-radius: var(--radius); padding: 0.6rem 1rem; min-width: 0; }
+      .fact.hot { background: var(--berry-soft); }
+      .fact .label { display: block; font-size: 1.05rem; font-weight: 800; color: var(--dim); }
+      .fact .value { display: block; font-size: 1.85rem; line-height: 1.35; font-weight: 900; font-variant-numeric: tabular-nums; }
+      .fact.hot .value { color: var(--berry); letter-spacing: 0.14em; }
+      .fact .value.dim { color: var(--dim); }
+      .fact .warn { display: block; font-size: 1.1rem; font-weight: 900; color: var(--berry); }
+
+      .notes { margin-top: 0.85rem; display: grid; gap: 0.3rem; font-size: 1.2rem; line-height: 1.65; color: var(--dim); font-weight: 600; }
+      .notes p { margin: 0; min-width: 0; }
+      .notes .small { font-size: 1.05rem; }
+
+      footer { margin-top: 2.4rem; text-align: center; }
+      footer a.sheet {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; max-width: 100%;
+        padding: 0.5rem 1.4rem; border-radius: 999px; text-align: center;
+        background: var(--surface); color: var(--accent);
+        font-size: 1.25rem; font-weight: 900; text-decoration: none;
+      }
+      footer p { margin: 0.9rem 0 0; font-size: 1.1rem; line-height: 1.7; color: var(--dim); font-weight: 600; }
+
+      /* 密碼鎖畫面：連按數字鍵不要觸發雙擊放大（viewport 也已禁止縮放） */
+      #lock {
+        max-width: 30rem; margin: 0 auto; padding: 2.2rem 1rem 2.5rem; text-align: center;
+        touch-action: manipulation;
+        -webkit-user-select: none; user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #lock button { touch-action: manipulation; }
+      #lock h1 { margin-top: 1rem; }
+      .lock-hint { margin: 0.6rem 0 0; font-size: 1.3rem; font-weight: 700; color: var(--dim); line-height: 1.6; }
+      .pin-dots { margin: 1.5rem 0 0.4rem; min-height: 2.2rem; font-size: 1.55rem; letter-spacing: 0.3em; text-indent: 0.3em; white-space: nowrap; max-width: 100%; color: var(--accent); }
+      .pin-error { margin: 0; min-height: 1.8rem; font-size: 1.25rem; font-weight: 900; color: var(--berry); }
+      .pin-pad { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+      .pin-pad button {
+        border: 0; cursor: pointer; border-radius: var(--radius);
+        padding: 1.15rem 0; font-size: 2rem; font-weight: 900;
+        background: var(--surface); color: var(--text);
+      }
+      .pin-pad button:active { background: var(--green-soft); }
+      .pin-pad button.action { font-size: 1.25rem; }
+      .pin-pad button.confirm { background: var(--accent); color: var(--on-accent); }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-0.5rem); } 75% { transform: translateX(0.5rem); } }
+      .shake { animation: shake 0.3s ease 2; }
+      @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+      .mode-bar {
+        margin-top: 1.2rem; display: flex; flex-wrap: wrap; align-items: center;
+        justify-content: space-between; gap: 0.6rem;
+        background: var(--surface); border-radius: var(--radius); padding: 0.7rem 1.1rem;
+      }
+      .mode-bar .mode-name { font-size: 1.25rem; font-weight: 900; min-width: 0; }
+      .mode-bar button {
+        border: 0; cursor: pointer; border-radius: 999px; min-width: 0;
+        padding: 0.6rem 1.15rem; font-size: 1.15rem; font-weight: 900;
+        background: var(--bg); color: var(--dim);
+      }
+      .card-actions { margin-top: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+      .card-actions button, .card-actions a {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 3.2rem;
+        flex: 1 1 auto; min-width: 0; max-width: 100%;
+        border: 0; cursor: pointer; border-radius: 999px; text-decoration: none; text-align: center;
+        padding: 0.55rem 1.2rem; font-size: 1.2rem; font-weight: 900;
+        background: var(--green-soft); color: var(--accent);
+      }
+      .card-actions a.sheet-link { background: var(--accent); color: var(--on-accent); }
+      .card-actions button.primary { flex: 1 1 100%; background: var(--accent); color: var(--on-accent); font-size: 1.4rem; padding: 0.75rem 1rem; }
+      .card-actions button.danger { background: var(--berry-soft); color: var(--berry); }
+      .card-actions button[disabled] { opacity: 0.55; }
+      .banner.error { background: var(--berry); color: #ffffff; }
+      @media (prefers-color-scheme: dark) { .banner.error { color: #2a0d16; } }
+      .notice {
+        margin-top: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius);
+        background: var(--amber-soft); color: var(--amber);
+        font-size: 1.3rem; font-weight: 900; line-height: 1.6; text-align: center;
+      }
+      .state-box {
+        margin-top: 1.5rem; background: var(--surface); border-radius: var(--radius);
+        padding: 2.2rem 1.5rem; text-align: left;
+      }
+      .state-box h2 { margin: 0; font-size: 1.6rem; font-weight: 900; text-align: center; }
+      .state-box p, .state-box li { font-size: 1.25rem; line-height: 1.7; font-weight: 700; }
+      .state-box ol { margin: 0.8rem 0 0; padding-left: 1.6rem; }
+      .state-box .detail { color: var(--dim); font-size: 1.05rem; word-break: break-all; }
+      .state-box .reload {
+        display: block; width: 100%; margin-top: 1.2rem; border: 0; cursor: pointer;
+        border-radius: var(--radius); padding: 1rem; font-size: 1.35rem; font-weight: 900;
+        background: var(--accent); color: var(--on-accent);
+      }
+      .mode-bar .mode-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; min-width: 0; }
+      /* 手機窄螢幕：模式名稱自己一列，重新整理／上鎖並排各半，不擠字 */
+      @media (max-width: 30rem) {
+        .mode-bar .mode-name { flex: 1 1 100%; }
+        .mode-bar .mode-actions { flex: 1 1 100%; }
+        .mode-bar .mode-actions button { flex: 1 1 0; padding-left: 0.5rem; padding-right: 0.5rem; }
+        .group-head p { flex: 1 1 100%; }
+        .date-note button { width: 100%; justify-content: center; text-align: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="lock" aria-label="輸入密碼">
+      <div class="logo" role="img" aria-label="美麗田農園 Farmily">
+        <span class="logo-row" aria-hidden="true">
+          <span class="logo-meili">美麗</span>
+          <span class="logo-tian"><span></span><span></span><span></span><span></span></span>
+        </span>
+        <span class="logo-farmily" aria-hidden="true">FARMILY</span>
+      </div>
+      <h1>預約管理</h1>
+      <p class="lock-hint">請輸入密碼<br />家人密碼 6 碼・管理密碼 8 碼</p>
+      <p class="pin-dots" id="pin-dots" aria-live="polite">○○○○○○</p>
+      <p class="pin-error" id="pin-error" role="alert"></p>
+      <div class="pin-pad" id="pin-pad">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" class="action" data-key="clear">清除</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" class="action" data-key="back">刪除</button>
+        <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
+      </div>
+    </section>
+
+    <main id="app" hidden>
+      <header>
+        <div class="logo" role="img" aria-label="美麗田農園 Farmily">
+          <span class="logo-row" aria-hidden="true">
+            <span class="logo-meili">美麗</span>
+            <span class="logo-tian"><span></span><span></span><span></span><span></span></span>
+          </span>
+          <span class="logo-farmily" aria-hidden="true">FARMILY</span>
+        </div>
+        <h1>預約管理</h1>
+        <p class="subtitle" id="subtitle">家人管理者專用・姓名已遮罩</p>
+      </header>
+
+      <div class="mode-bar">
+        <span class="mode-name" id="mode-name">家人模式（只能看）</span>
+        <span class="mode-actions">
+          <button type="button" id="refresh-btn">↻ 重新整理</button>
+          <button type="button" id="lock-btn">🔒 上鎖</button>
+        </span>
+      </div>
+
+      <section class="banner" id="banner" aria-live="polite">
+        <p class="big" id="banner-text">目前沒有等你核對的匯款</p>
+        <p class="updated" id="updated-text"></p>
+      </section>
+
+      <section class="date-bar" aria-label="選日期看預約">
+        <h2>看哪一天的預約？</h2>
+        <div class="date-quick">
+          <button type="button" id="date-today" aria-pressed="false">今天預約</button>
+          <button type="button" id="date-tomorrow" aria-pressed="false">明天預約</button>
+          <button type="button" id="date-all" aria-pressed="true">全部日期</button>
+        </div>
+        <div class="date-picker">
+          <button type="button" id="date-prev">◀ 前一天</button>
+          <label><span>選日期</span><input type="date" id="date-input" aria-label="選日期" /></label>
+          <button type="button" id="date-next">後一天 ▶</button>
+        </div>
+        <p class="date-summary" id="date-summary" aria-live="polite"></p>
+      </section>
+
+      <nav class="main-filters" aria-label="主要篩選" id="main-filters"></nav>
+      <nav class="more-filters" aria-label="其他篩選" id="more-filters"></nav>
+
+      <label class="search">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="search" type="search" inputmode="tel" placeholder="搜尋電話後四碼" aria-label="搜尋電話" />
+      </label>
+
+      <div class="notice" id="notice" role="status" hidden></div>
+      <div id="list"></div>
+
+      <footer>
+        <a class="sheet" id="sheet-link" href="#" target="_blank" rel="noreferrer" hidden>開啟彙總試算表</a>
+        <p id="footer-note">這頁是給家人管理者看的，連結和密碼請勿轉傳給客人。<br />核對匯款、改狀態請用管理密碼進入。</p>
+      </footer>
+    </main>
+
+    <script>
+      // 即時橋樑（加密）：預約資料即時向 Google 試算表的 Apps Script 橋樑 v2 讀取，
+      // 不再是快照。橋樑網址與通行碼（token）不以明文放在頁面裡，而是用密碼加密：
+      // 家人密碼 6 碼解開 family（只能看，姓名由橋樑在伺服器端先遮罩），
+      // 管理密碼 8 碼解開 manager（完整姓名、可直接改狀態寫回試算表）。
+      // 加密參數：PBKDF2-SHA256 600000 次迭代導出 AES-256-GCM 金鑰，
+      // salt 16 bytes、iv 12 bytes 隨機，data 為 base64(ciphertext||authTag)。
+      // payload 格式：{ bridgeUrl, token }，manager 另有 sheetUrl。
+      var ENCRYPTED = {
+        family: { salt: "WB7GTAJneWljYbs+fsQWPA==", iv: "lz7AaAGZDVB5xTEp", data: "ywJMf0HamXJ+NoKcz55ehBLCF9HtuUxZyr6D4CYLvWoDGvsJ1DZkNYwGt2IwoHKqOgDvE0pRu2F87iB7evNlejCfW2fjj9VBLaqcUCrSlWOz+vPMXWReQQ0Fgtkrd4ftT1KVcv9emNxm2LOP65czKnwz0yZhgP718waZasAYgqOOPfGpHrpE916xvyUItb8Kvz8WgIETEcj6GdaOR04OChni/yRUWVGm6LhCZekR1lrs6modPjI9bX+YDlJCk1SyR+F2NDkHNwA=" },
+        manager: { salt: "2sO/CyZfqA8f7KLUGNmK8g==", iv: "fq4h3h7SZe9dYpdB", data: "gjRC4Q6DqK3gwrdD/pQstpQ0F8DSsaowkB/xgRtUi8xbzcOy7GyfgtUt8ArqQ3UeLld/4ltG1ux5OmkVicjaZ04fqf4VkXXmB9S8zrpHoujYKYAwN0e14dCIiXQdZINccDeTCHBsoSxiNiI6PTsXFZ/AX6RbHwVXt/HRKpKvfU7wviGiBNb4JCObuKmqSNX+0+akru+4gkBjwQIl0cf4kgeajlgLaJDz9gXpJ2o7xZjmUpLtF57PE7aRgcIZtRnu2VllZvqmeHCEPOYsZTn3GpJQf1ixmOrpM4CWOjK1/ljA/NdacXB39abhzU23zEQ0bdNARDxBYKVqquoh5XbPaiN93FEbuPxe3kql111uF1Zx23xoNM2RPMHxqWhsJxXWRMH0PywBhdt4ChWwEsU=" }
+      };
+      var BRIDGE_URL = "";
+      var BRIDGE_TOKEN = "";
+      var UPDATED_AT = "";
+      var BOOKINGS = [];
+      var SHEET_URL = "";
+      var mode = null; // "family" | "manager"，未解鎖為 null
+      var loadState = "idle"; // idle | loading | ok | error
+      var loadError = "";
+      var notice = "";
+      var busyId = null;
+      var confirmCancelId = null;
+
+      function b64ToBytes(b64) {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+      // 用密碼嘗試解密；密碼正確才解得開，回傳 payload，錯誤回傳 null
+      function decryptPayload(password, blob) {
+        var enc = new TextEncoder();
+        return crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"])
+          .then(function (baseKey) {
+            return crypto.subtle.deriveKey(
+              { name: "PBKDF2", salt: b64ToBytes(blob.salt), iterations: 600000, hash: "SHA-256" },
+              baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+          })
+          .then(function (key) {
+            return crypto.subtle.decrypt(
+              { name: "AES-GCM", iv: b64ToBytes(blob.iv) }, key, b64ToBytes(blob.data));
+          })
+          .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); })
+          .catch(function () { return null; });
+      }
+
+      var STATUS_LABEL = {
+        pending_payment: "待匯款",
+        pending_check: "已填後五碼・待核對",
+        pending_confirm: "待確認",
+        confirmed: "已確認",
+        cancelled: "已取消"
+      };
+      // 試算表狀態欄的文字（與橋樑 v2 的 ALLOWED_STATUS 一致）
+      var STATUS_TEXT = STATUS_LABEL;
+      var TEXT_TO_STATUS = {};
+      Object.keys(STATUS_LABEL).forEach(function (k) { TEXT_TO_STATUS[STATUS_LABEL[k]] = k; });
+
+      var DIY_ITEMS = [
+        { label: "草莓披薩", unitPrice: 410 },
+        { label: "海鮮披薩", unitPrice: 360 },
+        { label: "草莓盆栽", unitPrice: 250 },
+        { label: "香草盆栽", unitPrice: 200 },
+        { label: "草莓果醬", unitPrice: 250 }
+      ];
+
+      function cellStr(v) { return v == null ? "" : String(v).trim(); }
+      function cellNum(v) {
+        var n = Number(cellStr(v).replace(/[^0-9.-]/g, ""));
+        return Number.isFinite(n) ? Math.round(n) : 0;
+      }
+      // 儲存格日期 -> YYYY-MM-DD（台北時間）。橋樑回傳的 Date 是 ISO 字串（UTC），
+      // 希望日期/匯款期限是台北午夜，必須換算台北日期，不能直接切字串。
+      function dateOfCell(v) {
+        var s = cellStr(v);
+        if (!s) return null;
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+          var dt = new Date(s);
+          if (!isNaN(dt)) return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(dt);
+        }
+        var m = s.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+        if (!m) return null;
+        return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+      }
+      function formatSubmitted(v) {
+        var s = cellStr(v);
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+          var dt = new Date(s);
+          if (!isNaN(dt)) {
+            return new Intl.DateTimeFormat("zh-TW", {
+              timeZone: "Asia/Taipei", year: "numeric", month: "numeric", day: "numeric",
+              hour: "numeric", minute: "2-digit"
+            }).format(dt);
+          }
+        }
+        return s;
+      }
+      function addDaysStr(dateStr, days) {
+        var p = dateStr.split("-").map(Number);
+        var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + days));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      // 橋樑回傳兩張工作表的原始列（含表頭列），欄位順序與彙總試算表一致：
+      // 套裝報名：時間戳記/姓名/手機/LINE/場次/參加/陪同/未滿3歲/小朋友/後五碼/
+      //   匯款金額/備註/確認事項/應收金額/匯款期限/逾期提醒/狀態（Q 欄）
+      // 單項DIY預約：時間戳記/姓名/手機/LINE/五項數量/希望日期/希望時段/大人/
+      //   小朋友/小朋友資訊/備註/確認事項/應收金額/狀態（R 欄）
+      function parseSheetRows(data) {
+        var out = [];
+        (data["套裝報名"] || []).forEach(function (row, i) {
+          if (i === 0 || !row) return;
+          var name = cellStr(row[1]), phone = cellStr(row[2]);
+          if (!cellStr(row[0]) && !name && !phone) return;
+          var participants = cellNum(row[5]), companions = cellNum(row[6]);
+          var last5 = cellStr(row[9]);
+          var sheetAmount = cellNum(row[13]);
+          var submittedDate = dateOfCell(row[0]);
+          out.push({
+            id: "package-" + (i + 1), source: "package", sheet: "套裝報名", row: i + 1,
+            rawTimestamp: row[0] == null ? "" : String(row[0]),
+            submittedAt: formatSubmitted(row[0]),
+            name: name, phone: phone, lineName: cellStr(row[3]),
+            sessionPref: cellStr(row[4]), eventDate: null, timeSlot: "14:00–15:30",
+            participants: participants, companions: companions, toddlers: cellNum(row[7]),
+            adults: 0, children: 0, items: [],
+            amountDue: sheetAmount > 0 ? sheetAmount : participants * 600 + companions * 200,
+            amountPaid: cellStr(row[10]) ? cellNum(row[10]) : null,
+            last5: last5, kidsInfo: cellStr(row[8]),
+            remarks: cellStr(row[11]), confirmItems: cellStr(row[12]),
+            payDeadline: dateOfCell(row[14]) || (submittedDate ? addDaysStr(submittedDate, 3) : null),
+            status: TEXT_TO_STATUS[cellStr(row[16])] || (last5 ? "pending_check" : "pending_payment")
+          });
+        });
+        (data["單項DIY預約"] || []).forEach(function (row, i) {
+          if (i === 0 || !row) return;
+          var name = cellStr(row[1]), phone = cellStr(row[2]);
+          if (!cellStr(row[0]) && !name && !phone) return;
+          var items = DIY_ITEMS.map(function (item, j) {
+            return { label: item.label, qty: cellNum(row[4 + j]), unitPrice: item.unitPrice };
+          }).filter(function (it) { return it.qty > 0; });
+          var sheetAmount = cellNum(row[16]);
+          var computed = items.reduce(function (sum, it) { return sum + it.qty * it.unitPrice; }, 0);
+          out.push({
+            id: "diy-" + (i + 1), source: "diy", sheet: "單項DIY預約", row: i + 1,
+            rawTimestamp: row[0] == null ? "" : String(row[0]),
+            submittedAt: formatSubmitted(row[0]),
+            name: name, phone: phone, lineName: cellStr(row[3]),
+            sessionPref: "", eventDate: dateOfCell(row[9]), timeSlot: cellStr(row[10]),
+            participants: 0, companions: 0, toddlers: 0,
+            adults: cellNum(row[11]), children: cellNum(row[12]), items: items,
+            amountDue: sheetAmount > 0 ? sheetAmount : computed,
+            amountPaid: null, last5: "", kidsInfo: cellStr(row[13]),
+            remarks: cellStr(row[14]), confirmItems: cellStr(row[15]),
+            payDeadline: null,
+            status: TEXT_TO_STATUS[cellStr(row[17])] || "pending_confirm"
+          });
+        });
+        return out;
+      }
+
+      // 用 text/plain 送 JSON，避免 CORS 預檢（Apps Script 不處理 OPTIONS）
+      function bridgeCall(payload) {
+        return fetch(BRIDGE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          redirect: "follow"
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var json = null;
+            try { json = JSON.parse(text); } catch (e) { /* 不是 JSON，多半是登入頁 */ }
+            if (!json) {
+              var err = new Error("橋樑沒有回傳資料（可能還要登入 Google，或部署存取權不是「任何人」）");
+              err.kind = "not-json";
+              throw err;
+            }
+            return json;
+          });
+        });
+      }
+
+      function loadBookings() {
+        if (!mode || !BRIDGE_URL) return;
+        loadState = "loading";
+        loadError = "";
+        render();
+        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+          if (!json.ok) {
+            loadState = "error";
+            loadError = json.error || "橋樑回傳錯誤";
+            render();
+            return;
+          }
+          BOOKINGS = parseSheetRows(json.data || {});
+          loadState = "ok";
+          UPDATED_AT = "即時讀取試算表・" + new Intl.DateTimeFormat("zh-TW", {
+            timeZone: "Asia/Taipei", hour: "numeric", minute: "2-digit"
+          }).format(new Date()) + " 更新";
+          render();
+        }).catch(function (err) {
+          loadState = "error";
+          loadError = err && err.message ? err.message : "網路連線失敗";
+          render();
+        });
+      }
+
+      function setBookingStatus(b, nextStatus) {
+        if (mode !== "manager" || busyId) return;
+        busyId = b.id;
+        confirmCancelId = null;
+        notice = "正在寫回試算表…";
+        render();
+        // 不送 timestamp 給橋樑比對：list 回傳的時間戳記經 JSON 轉換後，
+        // 格式與橋樑端 ts.toISOString() 不一定一致（手動填的測試資料、
+        // 小數秒／時區表示法不同），會一直誤判「資料已變動」改不了狀態。
+        // 改在寫入前先即時重讀清單，核對同一工作表同一列的姓名＋電話
+        // 還是原來那組客人，才送出 setStatus（不帶 timestamp 欄位，
+        // 橋樑端就跳過時間戳記比對）；列被刪／排序換人就中止並刷新畫面，
+        // 不會改錯客人。
+        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+          if (!json.ok) throw new Error(json.error || "橋樑回傳錯誤");
+          BOOKINGS = parseSheetRows(json.data || {});
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (!cur || cur.name !== b.name || cur.phone !== b.phone) {
+            busyId = null;
+            notice = "資料已變動：這一列已不是原來那組客人，已重新整理，請確認後再按一次。";
+            render();
+            return null;
+          }
+          return bridgeCall({
+            token: BRIDGE_TOKEN, action: "setStatus",
+            sheet: b.sheet, row: b.row,
+            status: STATUS_TEXT[nextStatus]
+          });
+        }).then(function (json) {
+          if (!json) return;
+          busyId = null;
+          if (!json.ok) {
+            notice = "改狀態失敗：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
+            render();
+            return;
+          }
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (cur) cur.status = nextStatus;
+          notice = "已更新：" + (b.name || "這組客人") + " → " + STATUS_LABEL[nextStatus] + "（已寫回試算表）";
+          render();
+          loadBookings();
+        }).catch(function (err) {
+          busyId = null;
+          notice = "改狀態失敗：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認部署存取權是「任何人」後再試。";
+          render();
+        });
+      }
+
+      // 姓名遮中間字：王小明 -> 王○明、王明 -> 王○、歐陽小華 -> 歐○○華
+      function maskName(name) {
+        var s = String(name || "").trim();
+        if (!s) return "（未填姓名）";
+        var chars = Array.from(s);
+        if (chars.length === 1) return s;
+        if (chars.length === 2) return chars[0] + "○";
+        return chars[0] + "○".repeat(chars.length - 2) + chars[chars.length - 1];
+      }
+
+      function todayTaipei() {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());
+      }
+      function dateLabel(dateStr) {
+        var p = dateStr.split("-").map(Number);
+        var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+        var weekday = ["日", "一", "二", "三", "四", "五", "六"][dt.getUTCDay()];
+        var today = todayTaipei();
+        var tomorrow = new Date(today + "T00:00:00Z");
+        tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+        var rel = dateStr === today ? "・今天" : dateStr === tomorrow.toISOString().slice(0, 10) ? "・明天" : "";
+        return p[1] + "月" + p[2] + "日（週" + weekday + "）" + rel;
+      }
+      function money(n) { return "NT$" + Number(n || 0).toLocaleString("zh-TW"); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function whatText(b) {
+        if (b.source === "package") {
+          var parts = ["參加 " + b.participants + " 人", "陪同 " + b.companions + " 人"];
+          if (b.toddlers > 0) parts.push("未滿3歲免費 " + b.toddlers + " 人");
+          return parts.join(" · ");
+        }
+        var items = (b.items || []).map(function (i) { return i.label + "×" + i.qty; }).join("、");
+        var people = "大人 " + b.adults + " · 小朋友 " + b.children;
+        return items ? items + "（" + people + "）" : people;
+      }
+      function peopleCount(b) {
+        return b.source === "package"
+          ? b.participants + b.companions + b.toddlers
+          : b.adults + b.children;
+      }
+
+      var filter = "all";
+      var searchText = "";
+      var selectedDate = null; // null = 全部日期；"YYYY-MM-DD" = 只看那一天（單項 DIY 的希望日期）
+
+      function counts() {
+        return {
+          pendingCheck: BOOKINGS.filter(function (b) { return b.status === "pending_check"; }).length,
+          pendingPayment: BOOKINGS.filter(function (b) { return b.status === "pending_payment"; }).length,
+          pendingConfirm: BOOKINGS.filter(function (b) { return b.status === "pending_confirm"; }).length,
+          unassigned: BOOKINGS.filter(function (b) { return !b.eventDate && b.status !== "cancelled"; }).length
+        };
+      }
+
+      function visibleBookings() {
+        var q = searchText.trim().replace(/[^0-9]/g, "");
+        return BOOKINGS.filter(function (b) {
+          if (q && String(b.phone || "").replace(/[^0-9]/g, "").indexOf(q) === -1) return false;
+          // 選了日期就只看那一天；套裝沒有指定日期（只填週六／週日），不會出現在單日清單
+          if (selectedDate && b.eventDate !== selectedDate) return false;
+          switch (filter) {
+            case "all": return b.status !== "cancelled";
+            case "package": return b.source === "package" && b.status !== "cancelled";
+            case "diy": return b.source === "diy" && b.status !== "cancelled";
+            case "unassigned": return !b.eventDate && b.status !== "cancelled";
+            default: return b.status === filter;
+          }
+        });
+      }
+
+      function bookingsOnDate(dateStr) {
+        return BOOKINGS.filter(function (b) {
+          return b.eventDate === dateStr && b.status !== "cancelled";
+        });
+      }
+      // 套裝只填週六／週日、沒有指定日期，選單日時另外提醒，不要誤認成那天的客人
+      function unassignedPackageCount() {
+        return BOOKINGS.filter(function (b) {
+          return b.source === "package" && !b.eventDate && b.status !== "cancelled";
+        }).length;
+      }
+      function setSelectedDate(dateStr) {
+        selectedDate = dateStr || null;
+        if (selectedDate) filter = "all"; // 看某一天時先顯示那天全部，再自行點狀態篩選
+        render();
+      }
+      function packageDateNoteHtml() {
+        var n = unassignedPackageCount();
+        if (!n) return "";
+        return '<div class="date-note">提醒：另有 ' + n + " 組「莓好幸福套裝」只填了週六／週日、還沒敲定日期，" +
+          "所以不會出現在單日清單裡。<br />" +
+          '<button type="button" data-view-unassigned="1">看待敲定日期的套裝（' + n + "）</button></div>";
+      }
+
+      function cardHtml(b) {
+        var today = todayTaipei();
+        var overdue = b.status === "pending_payment" && b.payDeadline && b.payDeadline < today;
+        var dueToday = b.status === "pending_payment" && b.payDeadline === today;
+        var mismatch = b.amountPaid != null && b.amountPaid !== b.amountDue;
+        var phoneDigits = String(b.phone || "").replace(/[^0-9+]/g, "");
+
+        var html = '<article class="card"><div class="badges">';
+        html += '<span class="badge ' + b.source + '">' + (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "</span>";
+        html += '<span class="badge ' + b.status + '">' + STATUS_LABEL[b.status] + "</span>";
+        if (overdue) html += '<span class="badge overdue">⚠ 匯款逾期</span>';
+        if (dueToday) html += '<span class="badge pending_payment">今天是匯款期限</span>';
+        html += "</div>";
+
+        var showName = mode === "manager" ? (b.name || "（未填姓名）") : maskName(b.name);
+        html += '<div class="who"><h3>' + esc(showName) + "</h3>";
+        if (b.lineName) html += '<span class="line-name">LINE：' + esc(mode === "manager" ? b.lineName : maskName(b.lineName)) + "</span>";
+        if (b.phone) {
+          html += '<a class="phone" href="tel:' + esc(phoneDigits) + '" aria-label="打電話給這組客人">📞 ' + esc(b.phone) + "</a>";
+        }
+        html += "</div>";
+
+        html += '<p class="what">' + esc(
+          b.source === "package"
+            ? (b.sessionPref || "場次未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
+            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
+        ) + "</p>";
+
+        html += '<div class="facts">';
+        html += '<div class="fact"><span class="label">應收金額</span><span class="value">' + money(b.amountDue) + "</span></div>";
+        if (b.source === "package") {
+          html += '<div class="fact' + (b.last5 ? " hot" : "") + '"><span class="label">匯款後五碼</span><span class="value' + (b.last5 ? "" : " dim") + '">' + esc(b.last5 || "未填") + "</span></div>";
+        }
+        if (b.amountPaid != null) {
+          html += '<div class="fact"><span class="label">客人填的匯款金額</span><span class="value">' + money(b.amountPaid) + (mismatch ? ' <span class="warn">金額不符！</span>' : "") + "</span></div>";
+        }
+        html += "</div>";
+
+        var notes = "";
+        if (b.kidsInfo) notes += "<p>小朋友：" + esc(b.kidsInfo) + "</p>";
+        if (b.remarks) notes += "<p>備註：" + esc(b.remarks) + "</p>";
+        if (b.confirmItems) notes += "<p>確認事項：" + esc(b.confirmItems) + "</p>";
+        if (b.source === "package" && b.payDeadline && b.status === "pending_payment") {
+          notes += "<p>匯款期限：" + dateLabel(b.payDeadline) + "（填表後 3 天）</p>";
+        }
+        if (b.submittedAt) notes += '<p class="small">填表時間：' + esc(b.submittedAt) + "</p>";
+        if (notes) html += '<div class="notes">' + notes + "</div>";
+
+        if (mode === "manager") {
+          var busy = busyId === b.id;
+          html += '<div class="card-actions">';
+          if (b.status === "pending_check") {
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 核對正確・確認收款</button>";
+          } else if (b.status === "pending_confirm") {
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 確認預約</button>";
+          } else if (b.status === "pending_payment") {
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">✓ 已收款・確認</button>";
+          } else if (b.status === "cancelled") {
+            var restore = b.source === "package" ? (b.last5 ? "pending_check" : "pending_payment") : "pending_confirm";
+            html += '<button type="button" data-set-status="' + esc(b.id) + "|" + restore + '"' + (busy ? " disabled" : "") + ">恢復預約</button>";
+          }
+          if (b.status !== "cancelled") {
+            html += confirmCancelId === b.id
+              ? '<button type="button" class="danger" data-set-status="' + esc(b.id) + '|cancelled"' + (busy ? " disabled" : "") + ">確定取消？再按一次</button>"
+              : '<button type="button" class="danger" data-cancel="' + esc(b.id) + '"' + (busy ? " disabled" : "") + ">取消預約</button>";
+          }
+          html += '<button type="button" data-copy="' + esc(b.id) + '">複製客人資料</button>' +
+            '<a class="sheet-link" href="' + SHEET_URL + '" target="_blank" rel="noreferrer">開啟試算表</a>' +
+            "</div>";
+        }
+
+        html += "</article>";
+        return html;
+      }
+
+      function groupSummary(list) {
+        var active = list.filter(function (b) { return b.status !== "cancelled"; });
+        var people = active.reduce(function (s, b) { return s + peopleCount(b); }, 0);
+        var due = active.reduce(function (s, b) { return s + b.amountDue; }, 0);
+        var confirmed = active.filter(function (b) { return b.status === "confirmed"; })
+          .reduce(function (s, b) { return s + b.amountDue; }, 0);
+        return active.length + " 組 · 共 " + people + " 人 · 應收 " + money(due) + "（已確認 " + money(confirmed) + "）";
+      }
+
+      function render() {
+        var isManager = mode === "manager";
+        document.getElementById("mode-name").textContent =
+          isManager ? "管理模式（完整姓名・可改狀態）" : "家人模式（只能看）";
+        document.getElementById("subtitle").textContent =
+          isManager ? "管理者專用・完整姓名" : "家人管理者專用・姓名已遮罩";
+        var sheetLink = document.getElementById("sheet-link");
+        sheetLink.hidden = !isManager;
+        if (isManager && SHEET_URL) sheetLink.href = SHEET_URL;
+        document.getElementById("footer-note").innerHTML = isManager
+          ? "核對匯款正確後，按卡片上的確認按鈕，狀態會直接寫回試算表。<br />連結和密碼請勿轉傳給客人。"
+          : "這頁是給家人管理者看的，連結和密碼請勿轉傳給客人。<br />核對匯款、改狀態請用管理密碼進入。";
+
+        var noticeEl = document.getElementById("notice");
+        noticeEl.hidden = !notice;
+        noticeEl.textContent = notice;
+
+        var c = counts();
+        var banner = document.getElementById("banner");
+        banner.classList.toggle("error", loadState === "error");
+        document.getElementById("banner-text").textContent =
+          loadState === "loading" ? "正在讀取最新預約…"
+          : loadState === "error" ? "連不上預約資料，請看下方說明"
+          : c.pendingCheck > 0
+            ? "有 " + c.pendingCheck + " 組填了匯款後五碼，等你核對"
+            : "目前沒有等你核對的匯款";
+        document.getElementById("updated-text").textContent =
+          loadState === "ok" ? UPDATED_AT : "";
+
+        // 日期列：今天／明天帶組數，選了哪天就亮哪顆，日期選擇器同步
+        var todayStr = todayTaipei();
+        var tomorrowStr = addDaysStr(todayStr, 1);
+        var todayBtn = document.getElementById("date-today");
+        var tomorrowBtn = document.getElementById("date-tomorrow");
+        var allBtn = document.getElementById("date-all");
+        todayBtn.textContent = "今天預約\n（" + bookingsOnDate(todayStr).length + " 組）";
+        tomorrowBtn.textContent = "明天預約\n（" + bookingsOnDate(tomorrowStr).length + " 組）";
+        todayBtn.setAttribute("aria-pressed", String(selectedDate === todayStr));
+        tomorrowBtn.setAttribute("aria-pressed", String(selectedDate === tomorrowStr));
+        allBtn.setAttribute("aria-pressed", String(!selectedDate));
+        var dateInput = document.getElementById("date-input");
+        if (dateInput.value !== (selectedDate || "")) dateInput.value = selectedDate || "";
+        var dateSummary = document.getElementById("date-summary");
+        if (selectedDate) {
+          var dayList = bookingsOnDate(selectedDate);
+          dateSummary.innerHTML = "正在看：<strong>" + esc(dateLabel(selectedDate)) + "</strong>・" +
+            (dayList.length
+              ? dayList.length + " 組預約，共 " +
+                dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
+              : "這天沒有單項 DIY 預約");
+        } else {
+          dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
+        }
+
+        var main = [
+          { key: "all", label: "全部預約" },
+          { key: "pending_check", label: "待核對匯款\n（" + c.pendingCheck + " 組）", urgent: c.pendingCheck > 0 },
+          { key: "pending_payment", label: "待匯款\n（" + c.pendingPayment + " 組）" },
+          { key: "pending_confirm", label: "單項待確認\n（" + c.pendingConfirm + " 組）" }
+        ];
+        var more = [
+          { key: "unassigned", label: "待敲定日期（" + c.unassigned + "）" },
+          { key: "package", label: "只看套裝" },
+          { key: "diy", label: "只看單項 DIY" },
+          { key: "confirmed", label: "已確認" },
+          { key: "cancelled", label: "已取消" }
+        ];
+        function navHtml(items) {
+          return items.map(function (item) {
+            return '<button type="button" data-filter="' + item.key + '" aria-pressed="' + (filter === item.key) + '"' +
+              (item.urgent ? ' class="urgent"' : "") + ">" + esc(item.label) + "</button>";
+          }).join("");
+        }
+        document.getElementById("main-filters").innerHTML = navHtml(main);
+        document.getElementById("more-filters").innerHTML = navHtml(more);
+        Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (btn) {
+          btn.addEventListener("click", function () { filter = btn.getAttribute("data-filter"); render(); });
+        });
+
+        var listEl = document.getElementById("list");
+        if (loadState === "loading" && BOOKINGS.length === 0) {
+          listEl.innerHTML =
+            '<div class="empty"><div class="icon" aria-hidden="true">🍓</div>' +
+            "<h2>讀取中…</h2><p>正在向試算表讀取最新預約</p></div>";
+          return;
+        }
+        if (loadState === "error") {
+          listEl.innerHTML =
+            '<div class="state-box"><h2>連不上預約資料</h2>' +
+            "<p>密碼沒問題，是試算表橋樑還沒接通。請管理者在電腦上這樣做：</p>" +
+            "<ol><li>開彙總試算表 →「擴充功能」→「Apps Script」，確認貼的是 v2 安全版程式碼並存檔</li>" +
+            "<li>「部署」→「管理部署作業」→ 編輯（鉛筆）</li>" +
+            "<li>版本選「新版本」，存取權選「任何人」→「部署」</li>" +
+            "<li>回到這頁，按下方「重新整理」</li></ol>" +
+            '<p class="detail">橋樑回應：' + esc(loadError) + "</p>" +
+            '<button type="button" class="reload" data-reload="1">↻ 重新整理</button></div>';
+          return;
+        }
+        if (BOOKINGS.length === 0) {
+          listEl.innerHTML =
+            '<div class="empty"><div class="icon" aria-hidden="true">🍓</div>' +
+            "<h2>目前還沒有預約</h2>" +
+            "<p>客人填完套裝或單項 DIY 表單後，<br />按上方「重新整理」就會出現，<br />也會列出誰填了匯款後五碼等核對。</p></div>";
+          return;
+        }
+        var visible = visibleBookings();
+        if (visible.length === 0) {
+          listEl.innerHTML = selectedDate && !searchText.trim()
+            ? '<div class="empty"><div class="icon" aria-hidden="true">🍓</div>' +
+              "<h2>" + esc(dateLabel(selectedDate)) + "沒有預約</h2>" +
+              "<p>這天目前沒有單項 DIY 預約。<br />點上方「全部日期」看所有預約，或選其他日期。</p></div>" +
+              packageDateNoteHtml()
+            : '<div class="no-result"><p>這個篩選下沒有預約</p></div>';
+          return;
+        }
+        if (selectedDate) {
+          var dayVisible = visible.slice().sort(function (a, b) {
+            return String(a.timeSlot || "").localeCompare(String(b.timeSlot || ""));
+          });
+          listEl.innerHTML =
+            '<section class="group"><div class="group-head"><h2>' + esc(dateLabel(selectedDate)) +
+            "誰預約</h2><p>" + esc(groupSummary(dayVisible)) + '</p></div><div class="cards">' +
+            dayVisible.map(cardHtml).join("") + "</div></section>" + packageDateNoteHtml();
+          return;
+        }
+        var flat = ["pending_check", "pending_payment", "pending_confirm", "cancelled"].indexOf(filter) !== -1;
+        if (flat) {
+          listEl.innerHTML = '<section class="group"><div class="cards">' + visible.map(cardHtml).join("") + "</div></section>";
+          return;
+        }
+        var today = todayTaipei();
+        var unassigned = visible.filter(function (b) { return !b.eventDate; });
+        var byDate = {};
+        visible.filter(function (b) { return b.eventDate; }).forEach(function (b) {
+          (byDate[b.eventDate] = byDate[b.eventDate] || []).push(b);
+        });
+        function sortWithin(list) {
+          return list.slice().sort(function (a, b) {
+            return String(a.timeSlot || "").localeCompare(String(b.timeSlot || "")) || (a.id || 0) - (b.id || 0);
+          });
+        }
+        var groups = [];
+        if (unassigned.length) groups.push({ title: "待敲定日期", bookings: sortWithin(unassigned) });
+        var dates = Object.keys(byDate).sort();
+        dates.filter(function (d) { return d >= today; }).forEach(function (d) {
+          groups.push({ title: dateLabel(d), bookings: sortWithin(byDate[d]) });
+        });
+        dates.filter(function (d) { return d < today; }).reverse().forEach(function (d) {
+          groups.push({ title: dateLabel(d) + "（已過去）", bookings: sortWithin(byDate[d]) });
+        });
+        listEl.innerHTML = groups.map(function (g) {
+          return '<section class="group"><div class="group-head"><h2>' + esc(g.title) + "</h2><p>" +
+            esc(groupSummary(g.bookings)) + '</p></div><div class="cards">' +
+            g.bookings.map(cardHtml).join("") + "</div></section>";
+        }).join("");
+      }
+
+      document.getElementById("date-today").addEventListener("click", function () {
+        setSelectedDate(todayTaipei());
+      });
+      document.getElementById("date-tomorrow").addEventListener("click", function () {
+        setSelectedDate(addDaysStr(todayTaipei(), 1));
+      });
+      document.getElementById("date-all").addEventListener("click", function () {
+        setSelectedDate(null);
+      });
+      document.getElementById("date-input").addEventListener("change", function (e) {
+        setSelectedDate(e.target.value || null);
+      });
+      document.getElementById("date-prev").addEventListener("click", function () {
+        setSelectedDate(addDaysStr(selectedDate || todayTaipei(), -1));
+      });
+      document.getElementById("date-next").addEventListener("click", function () {
+        setSelectedDate(addDaysStr(selectedDate || todayTaipei(), 1));
+      });
+
+      document.getElementById("search").addEventListener("input", function (e) {
+        searchText = e.target.value;
+        render();
+      });
+
+      // 管理模式：複製客人資料（貼到 LINE 回覆用）
+      document.getElementById("list").addEventListener("click", function (e) {
+        if (e.target.closest("[data-reload]")) { notice = ""; loadBookings(); return; }
+        if (e.target.closest("[data-view-unassigned]")) {
+          selectedDate = null;
+          filter = "unassigned";
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        var cancelBtn = e.target.closest("[data-cancel]");
+        if (cancelBtn) { confirmCancelId = cancelBtn.getAttribute("data-cancel"); render(); return; }
+        var statusBtn = e.target.closest("[data-set-status]");
+        if (statusBtn) {
+          var parts = statusBtn.getAttribute("data-set-status").split("|");
+          var target = BOOKINGS.filter(function (x) { return String(x.id) === parts[0]; })[0];
+          if (target) setBookingStatus(target, parts[1]);
+          return;
+        }
+        var btn = e.target.closest("[data-copy]");
+        if (!btn) return;
+        var b = BOOKINGS.filter(function (x) { return String(x.id) === btn.getAttribute("data-copy"); })[0];
+        if (!b) return;
+        var lines = [
+          (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "・" + STATUS_LABEL[b.status],
+          "姓名：" + (b.name || "（未填）") + (b.lineName ? "（LINE：" + b.lineName + "）" : ""),
+          "電話：" + (b.phone || "（未填）"),
+          (b.source === "package"
+            ? (b.sessionPref || "場次未填") + " " + (b.timeSlot || "")
+            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "")) + "・" + whatText(b),
+          "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
+        ];
+        var text = lines.join("\n");
+        function done() {
+          btn.textContent = "已複製 ✓";
+          setTimeout(function () { btn.textContent = "複製客人資料"; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, done);
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (err) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      });
+
+      // 密碼鎖：家人 6 碼／管理 8 碼，輸入正確自動解密進入，也可按「確認進入」
+      var pin = "";
+      var attemptId = 0;
+      var pinDots = document.getElementById("pin-dots");
+      var pinError = document.getElementById("pin-error");
+      function drawPin() {
+        var total = Math.max(6, pin.length);
+        var s = "";
+        for (var i = 0; i < total; i++) s += i < pin.length ? "●" : "○";
+        pinDots.textContent = s;
+      }
+      function pinWrong() {
+        pinError.textContent = "密碼不對，請再試一次";
+        pin = "";
+        drawPin();
+        var lock = document.getElementById("lock");
+        lock.classList.remove("shake");
+        void lock.offsetWidth;
+        lock.classList.add("shake");
+      }
+      function tryUnlock(fromConfirm) {
+        var target = pin.length === 6 ? "family" : pin.length === 8 ? "manager" : null;
+        if (!target) { if (fromConfirm) pinWrong(); return; }
+        // 解密是非同步的；驗證期間可繼續輸入（管理密碼第 7、8 碼），
+        // 密碼已改變的舊驗證結果直接作廢，以最新一次為準。
+        var snapshot = pin;
+        var myAttempt = ++attemptId;
+        pinError.textContent = "確認中…";
+        decryptPayload(snapshot, ENCRYPTED[target]).then(function (payload) {
+          if (myAttempt !== attemptId || pin !== snapshot) return;
+          if (payload) unlock(target, payload);
+          else if (fromConfirm || target === "manager") pinWrong();
+          else pinError.textContent = ""; // 6 碼不對可能是管理密碼還沒打完，先不報錯
+        });
+      }
+      function unlock(m, payload) {
+        mode = m;
+        BOOKINGS = [];
+        UPDATED_AT = "";
+        BRIDGE_URL = payload.bridgeUrl || "";
+        BRIDGE_TOKEN = payload.token || "";
+        SHEET_URL = payload.sheetUrl || "";
+        notice = "";
+        confirmCancelId = null;
+        selectedDate = null;
+        filter = "all";
+        pin = "";
+        pinError.textContent = "";
+        drawPin();
+        document.getElementById("lock").hidden = true;
+        document.getElementById("app").hidden = false;
+        render();
+        window.scrollTo(0, 0);
+        loadBookings();
+      }
+      function pressKey(key) {
+        if (key === "clear") { pin = ""; attemptId++; pinError.textContent = ""; }
+        else if (key === "back") { pin = pin.slice(0, -1); }
+        else if (key === "confirm") { drawPin(); tryUnlock(true); return; }
+        else if (/^[0-9]$/.test(key) && pin.length < 8) {
+          pin += key;
+          pinError.textContent = "";
+        }
+        drawPin();
+        if (pin.length === 6 || pin.length === 8) tryUnlock(false);
+      }
+      document.getElementById("pin-pad").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-key]");
+        if (btn) pressKey(btn.getAttribute("data-key"));
+      });
+      document.addEventListener("keydown", function (e) {
+        if (mode) return;
+        if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+        else if (e.key === "Backspace") pressKey("back");
+        else if (e.key === "Enter") pressKey("confirm");
+      });
+      document.getElementById("refresh-btn").addEventListener("click", function () {
+        notice = "";
+        confirmCancelId = null;
+        loadBookings();
+      });
+      document.getElementById("lock-btn").addEventListener("click", function () {
+        mode = null;
+        BOOKINGS = [];
+        UPDATED_AT = "";
+        SHEET_URL = "";
+        BRIDGE_URL = "";
+        BRIDGE_TOKEN = "";
+        loadState = "idle";
+        loadError = "";
+        notice = "";
+        busyId = null;
+        confirmCancelId = null;
+        selectedDate = null;
+        filter = "all";
+        pin = "";
+        drawPin();
+        document.getElementById("app").hidden = true;
+        document.getElementById("lock").hidden = false;
+        window.scrollTo(0, 0);
+      });
+      drawPin();
+      render();
+    </script>
+  </body>
+</html>
