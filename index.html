@@ -526,6 +526,9 @@
       // 加密參數：PBKDF2-SHA256 600000 次迭代導出 AES-256-GCM 金鑰，
       // salt 16 bytes、iv 12 bytes 隨機，data 為 base64(ciphertext||authTag)。
       // payload 格式：{ bridgeUrl, token }，manager 另有 sheetUrl。
+      // 2026-12-19 橋樑改用新部署網址（下方 BRIDGE_URL_OVERRIDE），解鎖後優先用它，
+      // 不再用加密 payload 裡的舊 bridgeUrl；通行碼 token 仍取自加密 payload（橋樑程式碼未換 token）。
+      var BRIDGE_URL_OVERRIDE = "https://script.google.com/macros/s/AKfycbwAZRzRbgZgw3525uIwrust51-KE3mkbKLIQmGo2IdGKDbFbentBU9V9CYAl1QSXOiR_Q/exec";
       var ENCRYPTED = {
         family: { salt: "WB7GTAJneWljYbs+fsQWPA==", iv: "lz7AaAGZDVB5xTEp", data: "ywJMf0HamXJ+NoKcz55ehBLCF9HtuUxZyr6D4CYLvWoDGvsJ1DZkNYwGt2IwoHKqOgDvE0pRu2F87iB7evNlejCfW2fjj9VBLaqcUCrSlWOz+vPMXWReQQ0Fgtkrd4ftT1KVcv9emNxm2LOP65czKnwz0yZhgP718waZasAYgqOOPfGpHrpE916xvyUItb8Kvz8WgIETEcj6GdaOR04OChni/yRUWVGm6LhCZekR1lrs6modPjI9bX+YDlJCk1SyR+F2NDkHNwA=" },
         manager: { salt: "2sO/CyZfqA8f7KLUGNmK8g==", iv: "fq4h3h7SZe9dYpdB", data: "gjRC4Q6DqK3gwrdD/pQstpQ0F8DSsaowkB/xgRtUi8xbzcOy7GyfgtUt8ArqQ3UeLld/4ltG1ux5OmkVicjaZ04fqf4VkXXmB9S8zrpHoujYKYAwN0e14dCIiXQdZINccDeTCHBsoSxiNiI6PTsXFZ/AX6RbHwVXt/HRKpKvfU7wviGiBNb4JCObuKmqSNX+0+akru+4gkBjwQIl0cf4kgeajlgLaJDz9gXpJ2o7xZjmUpLtF57PE7aRgcIZtRnu2VllZvqmeHCEPOYsZTn3GpJQf1ixmOrpM4CWOjK1/ljA/NdacXB39abhzU23zEQ0bdNARDxBYKVqquoh5XbPaiN93FEbuPxe3kql111uF1Zx23xoNM2RPMHxqWhsJxXWRMH0PywBhdt4ChWwEsU=" }
@@ -1934,7 +1937,7 @@
         mode = m;
         BOOKINGS = [];
         UPDATED_AT = "";
-        BRIDGE_URL = payload.bridgeUrl || "";
+        BRIDGE_URL = BRIDGE_URL_OVERRIDE || payload.bridgeUrl || "";
         BRIDGE_TOKEN = payload.token || "";
         SHEET_URL = payload.sheetUrl || "";
         notice = "";
