@@ -471,7 +471,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 下午新版・套裝卡片拿掉重複日期場次（日期看下面框）・日期標題「2026年12月19日（週六）／以下預約」・意願＋待確認／已確認時間・電話長按撥打</p>
+      <p class="version">版本：12/19 晚上版・套裝卡片已拿掉重複的日期＋下午場那段（只留意願，待確認／已確認時間和日期看下面框）・日期標題「2026年12月19日（週六）／以下預約」・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1135,8 +1135,9 @@
         if (sun) return "週日";
         return base || "未填";
       }
-      // 卡片上的時間列：套裝只留意願一列＋待確認／已確認時間標籤一列，
-      // 日期不再重複寫在這裡（下面事實框就有已確認／待確認時間的日期）。
+      // 卡片上的時間列：套裝只留意願一列。待確認／已確認時間、日期、
+      // 下午場那段都不再重複寫在這裡，下面事實框就有
+      // 「待確認時間（下午場）／還沒選日期」或「已確認時間（下午場）／日期」。
       // 單項 DIY 沒有週六週日意願、下面也沒有日期框，所以保留標籤一列、
       // 真正日期一列、上午場／下午場那段再換行一列，場次不要跟日期同行
       //（客人填的日期在農園確認前就是待確認時間）
@@ -1145,9 +1146,6 @@
         if (b.source === "package") {
           html += '<p class="time-line"><span class="t-label pref">意願</span><span>' +
             esc(packagePrefText(b)) + "</span></p>";
-          html += '<p class="time-line"><span class="t-label ' +
-            (b.eventDate ? "done" : "pending") + '">' +
-            (b.eventDate ? "已確認時間" : "待確認時間") + "</span></p>";
         } else {
           var done = b.status === "confirmed";
           var slot = slotText(b);
