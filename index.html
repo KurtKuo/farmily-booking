@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- 避免手機／App 內建瀏覽器一直用舊版快取（GitHub Pages 更新後還看到舊畫面） -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <link rel="icon" href="data:," />
     <title>美麗田農園預約管理公開版</title>
     <style>
@@ -232,6 +236,7 @@
       .lock-hint { margin: 0.6rem 0 0; font-size: 1.3rem; font-weight: 700; color: var(--dim); line-height: 1.6; }
       .pin-dots { margin: 1.5rem 0 0.4rem; min-height: 2.2rem; font-size: 1.55rem; letter-spacing: 0.3em; text-indent: 0.3em; white-space: nowrap; max-width: 100%; color: var(--accent); }
       .pin-error { margin: 0; min-height: 1.8rem; font-size: 1.25rem; font-weight: 900; color: var(--berry); }
+      .version { margin: 1.1rem 0 0; font-size: 1.05rem; font-weight: 800; color: var(--dim); }
       .pin-pad { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
       .pin-pad button {
         border: 0; cursor: pointer; border-radius: var(--radius);
@@ -448,6 +453,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
+      <p class="version">版本：12/19 修訂・電話補 0・場次只顯示一次</p>
     </section>
 
     <main id="app" hidden>
@@ -1038,12 +1044,20 @@
         return p[1] + "月" + p[2] + "日（週" + weekday + "）" + rel;
       }
       function money(n) { return "NT$" + Number(n || 0).toLocaleString("zh-TW"); }
+      // 全形轉半形：表單選項／試算表裡可能是全形數字與標點
+      // （９１２…、１４：００－１５：３０），JS 的 \d 和 "14" 比對不到全形，
+      // 之前就是這樣漏判：電話沒補 0、場次時間又被接上第二次。
+      function normalizeFullWidth(s) {
+        return String(s == null ? "" : s)
+          .replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+          .replace(/　/g, " ");
+      }
       // 電話正規化（顯示／撥號／搜尋／複製用）：試算表若把手機存成數字，
-      // 開頭的 0 會被吃掉（0911… 變 911…），tel:911… 撥不出去，所以補回 0；
+      // 開頭的 0 會被吃掉（0912… 變 912…），tel:912… 撥不出去，所以補回 0；
       // +886 開頭也換回國內 0 開頭。b.phone 原始值不動，寫回橋樑核對身分時
       // 橋樑是拿原始值跟試算表比對，改了會核對失敗、改不了狀態和座位。
       function phoneDigits(raw) {
-        var s = String(raw == null ? "" : raw).trim();
+        var s = normalizeFullWidth(raw).trim();
         var plus = s.charAt(0) === "+";
         var d = s.replace(/\D/g, "");
         if (!d) return "";
@@ -1057,7 +1071,7 @@
       function phoneDisplay(raw) {
         var d = phoneDigits(raw);
         if (/^09\d{8}$/.test(d)) return d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7);
-        return d || String(raw == null ? "" : raw).trim();
+        return d || normalizeFullWidth(raw).trim();
       }
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -1074,22 +1088,26 @@
         var people = "大人 " + b.adults + " · 小朋友 " + b.children;
         return items ? items + "（" + people + "）" : people;
       }
-      // 套裝場次文字只顯示一次：客人表單填的場次本身就含「下午場 14:00–15:30」
-      // （例如「星期六下午場 14:00–15:30」），不要再接一次下午場和時間。
-      // 客人只填星期六／星期日時，才補上「下午場 14:00–15:30」。
+      // 套裝場次文字只顯示一次。客人表單填的場次本身就含「下午場 14:00－15:30」
+      // （全形破折號、甚至全形數字），試算表裡也可能已經重複成兩段；
+      // 不管哪種，先把所有「下午場／14:00-15:30」片段全部拿掉，
+      // 只留下星期幾等其他文字，最後統一接一次「下午場 14:00–15:30」。
       function packageSessionText(b) {
-        var slot = b.timeSlot || "14:00–15:30";
+        var slot = "14:00–15:30";
         if (b.eventDate) return dateLabel(b.eventDate) + " 下午場 " + slot;
-        var pref = (b.sessionPref || "").trim().replace(/[。・\s]+$/, "");
-        if (!pref) return "場次未填・下午場 " + slot + "・還沒選確定日期";
-        var text = pref;
-        if (!/下午/.test(text)) {
-          text = /14\s*[:：]/.test(text)
-            ? text.replace(/\s*(14\s*[:：])/, "下午場 $1")
-            : text + "下午場";
-        }
-        if (!/14\s*[:：]/.test(text)) text += " " + slot;
-        return text + "・還沒選確定日期";
+        var base = normalizeFullWidth(b.sessionPref || "")
+          .replace(/(下午場)?\s*14\s*:\s*00\s*[-–—~]\s*15\s*:\s*30/g, "")
+          .replace(/下午場/g, "")
+          .replace(/\s+/g, " ")
+          .replace(/^[\s・、,，;；:。-]+|[\s・、,，;；:。-]+$/g, "")
+          .trim();
+        if (!base) return "場次未填・下午場 " + slot + "・還沒選確定日期";
+        var sep = /[一-鿿]$/.test(base) ? "" : " ";
+        return base + sep + "下午場 " + slot + "・還沒選確定日期";
+      }
+      // 單項 DIY 時段文字：同樣先轉半形，避免全形數字顯示不一致
+      function slotText(b) {
+        return normalizeFullWidth(b.timeSlot || "").trim();
       }
       function peopleCount(b) {
         return b.source === "package"
@@ -1109,7 +1127,7 @@
       var SESSION_CAP = 60;
       function sessionOf(b) {
         if (b.source === "package") return "下午場";
-        var slot = b.timeSlot || "";
+        var slot = slotText(b);
         return /上午|早上|(^|\D)10\s*[:：]/.test(slot) ? "上午場"
           : /下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(slot) ? "下午場"
           : "時段未填";
@@ -1215,7 +1233,7 @@
       }
 
       function visibleBookings() {
-        var q = searchText.trim().replace(/[^0-9]/g, "");
+        var q = normalizeFullWidth(searchText).replace(/[^0-9]/g, "");
         return BOOKINGS.filter(function (b) {
           if (q && phoneDigits(b.phone).replace(/[^0-9]/g, "").indexOf(q) === -1) return false;
           // 選了日期就只看那一天；套裝沒有指定日期（只填週六／週日），不會出現在單日清單
@@ -1291,14 +1309,14 @@
           html += '<a class="phone" href="tel:' + esc(tel) + '" aria-label="打電話給這組客人 ' +
             esc(phoneDisplay(b.phone)) + '">📞 ' + esc(phoneDisplay(b.phone)) + "</a>";
         } else if (b.phone) {
-          html += '<span class="phone">📞 ' + esc(b.phone) + "</span>";
+          html += '<span class="phone">📞 ' + esc(phoneDisplay(b.phone)) + "</span>";
         }
         html += "</div>";
 
         html += '<p class="what">' + esc(
           b.source === "package"
             ? packageSessionText(b) + "・" + whatText(b)
-            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
+            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b) + "・" + whatText(b)
         ) + "</p>";
 
         html += '<div class="facts">';
@@ -1838,7 +1856,7 @@
           "電話：" + (b.phone ? phoneDisplay(b.phone) : "（未填）"),
           (b.source === "package"
             ? packageSessionText(b)
-            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "")) + "・" + whatText(b),
+            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b)) + "・" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
         if (b.status === "confirmed" && b.table) lines.push("座位：" + b.table + " 桌");
