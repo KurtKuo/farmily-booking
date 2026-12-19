@@ -213,6 +213,10 @@
       .time-line .t-label.pref { background: var(--berry-soft); color: var(--berry); }
       .time-line .t-label.pending { background: var(--amber-soft); color: var(--amber); }
       .time-line .t-label.done { background: var(--green-soft); color: var(--accent); }
+      /* 真正日期／待確認日期自己一列，上午場／下午場那段換行到下一列，
+         不要跟日期擠同一行（手機上靠自然換行會忽上忽下，看不清楚） */
+      .time-line.session { flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+      .time-line .t-date, .time-line .t-session { display: block; max-width: 100%; }
 
       .facts { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.75rem; }
       .fact { background: var(--bg); border-radius: var(--radius); padding: 0.6rem 1rem; min-width: 0; }
@@ -465,7 +469,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 意願＋待確認／已確認時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
+      <p class="version">版本：12/19 上午／下午場換行・意願＋待確認／已確認時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1121,32 +1125,39 @@
         if (sun) return "週日";
         return base || "未填";
       }
-      // 卡片上的時間列：意願一列、待確認／已確認時間一列（單項 DIY 沒有
-      // 週六週日意願，客人填的日期在農園確認前就是待確認時間）
+      // 卡片上的時間列：意願一列；待確認／已確認時間則是標籤一列、
+      // 真正日期（或還沒選確定日期）一列、上午場／下午場那段再換行一列，
+      // 場次不要跟日期同行（單項 DIY 沒有週六週日意願，客人填的日期
+      // 在農園確認前就是待確認時間）
       function timeLinesHtml(b) {
         var html = '<div class="time-lines">';
         if (b.source === "package") {
           html += '<p class="time-line"><span class="t-label pref">意願</span><span>' +
             esc(packagePrefText(b)) + "</span></p>";
-          html += b.eventDate
-            ? '<p class="time-line"><span class="t-label done">已確認時間</span><span>' +
-              esc(dateLabel(b.eventDate) + " 下午場 14:30–16:00") + "</span></p>"
-            : '<p class="time-line"><span class="t-label pending">待確認時間</span><span>' +
-              "還沒選確定日期・下午場 14:30–16:00</span></p>";
+          html += '<p class="time-line session"><span class="t-label ' +
+            (b.eventDate ? "done" : "pending") + '">' +
+            (b.eventDate ? "已確認時間" : "待確認時間") + '</span>' +
+            '<span class="t-date">' +
+            esc(b.eventDate ? dateLabel(b.eventDate) : "還沒選確定日期") + "</span>" +
+            '<span class="t-session">下午場 14:30–16:00</span></p>';
         } else {
           var done = b.status === "confirmed";
-          html += '<p class="time-line"><span class="t-label ' + (done ? "done" : "pending") + '">' +
-            (done ? "已確認時間" : "待確認時間") + "</span><span>" +
-            esc((b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b)) +
-            "</span></p>";
+          var slot = slotText(b);
+          html += '<p class="time-line session"><span class="t-label ' + (done ? "done" : "pending") + '">' +
+            (done ? "已確認時間" : "待確認時間") + '</span>' +
+            '<span class="t-date">' +
+            esc(b.eventDate ? dateLabel(b.eventDate) : "日期未填") + "</span>" +
+            (slot ? '<span class="t-session">' + esc(slot) + "</span>" : "") +
+            "</p>";
         }
         return html + "</div>";
       }
-      // 複製客人資料用的純文字版，跟卡片一樣意願／確定時間分開寫
+      // 複製客人資料用的純文字版，跟卡片一樣意願／確定時間分開寫，
+      // 下午場那段也換行，不跟日期同一行
       function packageSessionText(b) {
         return "意願：" + packagePrefText(b) + "\n" + (b.eventDate
-          ? "已確認時間：" + dateLabel(b.eventDate) + " 下午場 14:30–16:00"
-          : "待確認時間：還沒選確定日期・下午場 14:30–16:00");
+          ? "已確認時間：" + dateLabel(b.eventDate) + "\n下午場 14:30–16:00"
+          : "待確認時間：還沒選確定日期\n下午場 14:30–16:00");
       }
       // 單項 DIY 時段文字：新時間上午 10:30 開始、下午 14:30 開始。
       // 舊資料填的是 10:00／14:00，也統一顯示新時間，不讓新舊混雜。
@@ -1907,7 +1918,8 @@
           b.source === "package"
             ? packageSessionText(b) + "\n" + whatText(b)
             : (b.status === "confirmed" ? "已確認時間：" : "待確認時間：") +
-              (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b) +
+              (b.eventDate ? dateLabel(b.eventDate) : "日期未填") +
+              (slotText(b) ? "\n" + slotText(b) : "") +
               "\n" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
