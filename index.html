@@ -375,6 +375,25 @@
         background: var(--surface); color: var(--text);
       }
       .wait-list button small { display: block; margin-top: 0.2rem; font-size: 1.15rem; font-weight: 700; color: var(--dim); }
+      /* 材料列：工作人員看桌位表就知道誰要什麼，字要大、顏色要跳出來 */
+      .wait-list button .material-line, .assigned button .material-line {
+        display: block; margin-top: 0.25rem;
+        font-size: 1.3rem; font-weight: 900; line-height: 1.5; color: var(--berry);
+      }
+      .assigned button .guest-kind { display: block; margin-top: 0.15rem; font-size: 1.1rem; font-weight: 800; opacity: 0.85; }
+      .assigned button .remove-hint { display: block; margin-top: 0.25rem; font-size: 1.05rem; font-weight: 800; opacity: 0.75; }
+      /* 每桌／本場材料總份數：披薩分草莓／海鮮、盆栽分草莓／香草，逐列對照備料 */
+      .material-total { margin-top: 0.7rem; padding: 0.85rem 1rem; border-radius: 12px; background: var(--amber-soft); }
+      .material-total h4 { margin: 0; font-size: 1.3rem; font-weight: 900; color: var(--amber); }
+      .material-total ul { margin: 0.45rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+      .material-total li {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+        font-size: 1.3rem; font-weight: 900; line-height: 1.45;
+      }
+      .material-total li b { flex: none; font-size: 1.55rem; color: var(--berry); font-variant-numeric: tabular-nums; }
+      .material-total.session { margin-top: 1rem; background: var(--surface); border-radius: var(--radius); padding: 1rem 1.15rem; }
+      .material-total.session h4 { font-size: 1.45rem; color: var(--text); }
+      .material-total.session ul { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.35rem 1.5rem; }
       .wait-list button[aria-pressed="true"] { border-color: var(--berry); background: var(--berry-soft); }
       .tables { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: 0.75rem; }
       .table-card { background: var(--surface); border: 3px solid var(--accent); border-radius: var(--radius); padding: 0.9rem; min-width: 0; }
@@ -471,7 +490,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/20 版・預設今天預約・確認前只顯示日期與剩餘人數・電話長按撥打</p>
+      <p class="version">版本：12/20 版・桌位表顯示每組材料與每桌總份數（披薩分口味、套裝一律草莓）・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1178,6 +1197,51 @@
           ? b.participants + b.companions + b.toddlers
           : b.adults + b.children;
       }
+      // 材料計算（給工作人員備料）：披薩分草莓／海鮮口味、盆栽分草莓／香草，
+      // 果醬、記錄卡各算一份。單項照客人填的數量；套裝一律草莓口味——
+      // 參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份，
+      // 陪同者含草莓果醬 1 瓶，未滿 3 歲免費不含材料。
+      var MATERIAL_ORDER = ["草莓披薩", "海鮮披薩", "草莓盆栽", "香草盆栽", "草莓果醬", "記錄卡"];
+      function materialsOf(b) {
+        var counts = {};
+        function add(label, qty) { if (qty > 0) counts[label] = (counts[label] || 0) + qty; }
+        if (b.source === "package") {
+          add("草莓披薩", b.participants);
+          add("草莓盆栽", b.participants);
+          add("草莓果醬", b.participants + b.companions);
+          add("記錄卡", b.participants);
+        } else {
+          (b.items || []).forEach(function (i) { add(i.label, i.qty); });
+        }
+        return MATERIAL_ORDER.filter(function (label) { return counts[label] > 0; })
+          .map(function (label) { return { label: label, qty: counts[label] }; });
+      }
+      function materialText(b) {
+        var list = materialsOf(b);
+        return list.length
+          ? list.map(function (m) { return m.label + "×" + m.qty; }).join("、")
+          : "材料未填";
+      }
+      // 客人種類一列：單項／套裝，套裝再分參加與陪同（材料份數不一樣）
+      function guestKindText(b) {
+        if (b.source !== "package") return "單項";
+        var parts = ["套裝", "參加 " + b.participants + " 人", "陪同 " + b.companions + " 人"];
+        if (b.toddlers > 0) parts.push("未滿3歲免費 " + b.toddlers + " 人");
+        return parts.join("・");
+      }
+      // 一桌（或一場）材料總份數，逐列列出，工作人員照著備
+      function materialTotalHtml(list, title, session) {
+        var counts = {};
+        (list || []).forEach(function (b) {
+          materialsOf(b).forEach(function (m) { counts[m.label] = (counts[m.label] || 0) + m.qty; });
+        });
+        var rows = MATERIAL_ORDER.filter(function (label) { return counts[label] > 0; });
+        if (!rows.length) return "";
+        return '<div class="material-total' + (session ? " session" : "") + '"><h4>' + esc(title) +
+          "</h4><ul>" + rows.map(function (label) {
+            return "<li><span>" + esc(label) + "</span><b>" + counts[label] + " 份</b></li>";
+          }).join("") + "</ul></div>";
+      }
       function displayName(b) {
         return mode === "manager" ? (b.name || "（未填姓名）") : maskName(b.name);
       }
@@ -1612,7 +1676,8 @@
             return '<button type="button" data-seat-pick="' + esc(b.id) + '" aria-pressed="' + (b.id === seatSelectedId) + '"' +
               (isNoDate ? " disabled" : "") + ">" +
               esc(displayName(b)) + "・" + peopleCount(b) + " 人" +
-              "<small>" + esc((b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "・" + whatText(b)) + "</small></button>";
+              "<small>" + esc(guestKindText(b)) + "</small>" +
+              '<span class="material-line">' + esc(materialText(b)) + "</span></button>";
           }).join("") + "</div>";
         }
         if (isNoDate) {
@@ -1622,6 +1687,9 @@
           return;
         }
 
+        // 本場全部已確認的材料總份數（含還沒排桌的），先照這個備料
+        html += materialTotalHtml(pool.bookings,
+          waiting.length ? "本場共需材料（全部已確認，含還沒排桌）" : "本場共需材料", true);
         html += '<h3 class="seat-h">桌子（A–F 桌）</h3><div class="tables">';
         html += TABLES.map(function (t) {
           var used = tableUsed(pool, t);
@@ -1637,8 +1705,13 @@
           if (assigned.length) {
             card += '<div class="assigned">' + assigned.map(function (b) {
               return '<button type="button" data-seat-remove="' + esc(b.id) + '"' + (busySeatId ? " disabled" : "") + ">" +
-                esc(displayName(b)) + "・" + peopleCount(b) + " 人（點此移出）</button>";
+                esc(displayName(b)) + "・" + peopleCount(b) + " 人" +
+                '<span class="guest-kind">' + esc(guestKindText(b)) + "</span>" +
+                '<span class="material-line">' + esc(materialText(b)) + "</span>" +
+                '<span class="remove-hint">（點此移出）</span></button>';
             }).join("") + "</div>";
+            // 本桌共需材料：果醬／盆栽／披薩（分口味）／記錄卡各幾份
+            card += materialTotalHtml(assigned, t + " 桌共需材料", false);
           }
           card += '<button type="button" class="assign-btn" data-seat-table="' + t + '"' +
             (!selected || busySeatId ? " disabled" : "") + ">" +
@@ -1647,7 +1720,8 @@
         }).join("");
         html += "</div>";
 
-        html += '<p class="seat-note">安排好的座位會存回試算表，家人打開都看得到同一份。' +
+        html += '<p class="seat-note">材料算法：套裝一律草莓口味，參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份；陪同者草莓果醬 1 瓶。單項照客人填的數量，披薩分草莓／海鮮口味。' +
+          "<br />安排好的座位會存回試算表，家人打開都看得到同一份。" +
           "<br />下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；上午場單項 DIY 另算 60 位。</p>";
         html += msg;
         el.innerHTML = html;
@@ -1712,14 +1786,14 @@
           var dayList = bookingsOnDate(selectedDate);
           var amPeople = poolConfirmedPeople(poolKey(selectedDate, "上午場"));
           var pmPeople = poolConfirmedPeople(poolKey(selectedDate, "下午場"));
-          dateSummary.innerHTML = "正在看：<strong>" + esc(fullDateLabel(selectedDate)) + "</strong>・" +
+          dateSummary.innerHTML = "正在看：<strong>" + esc(fullDateLabel(selectedDate)) + "</strong><br />" +
             (dayList.length
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
               : "這天還沒有預約") +
-            "<br />上午場 10:30<br />活動：" + esc(poolActivityText(selectedDate, "上午場") || "單項") +
+            "<br /><br />上午場 10:30" +
             "<br />已確認 " + amPeople + " 人・還剩 " + Math.max(SESSION_CAP - amPeople, 0) + " 位" +
-            "<br /><br />下午場 14:30<br />活動：" + esc(poolActivityText(selectedDate, "下午場") || "單項or套裝") +
+            "<br /><br />下午場 14:30" +
             "<br />已確認 " + pmPeople + " 人・還剩 " + Math.max(SESSION_CAP - pmPeople, 0) + " 位";
         } else {
           dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
