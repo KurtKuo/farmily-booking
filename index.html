@@ -469,7 +469,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 上午／下午場換行・意願＋待確認／已確認時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
+      <p class="version">版本：12/19 日期標題「以下預約」換行・上午／下午場換行・意願＋待確認／已確認時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1058,6 +1058,14 @@
         tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
         var rel = dateStr === today ? "・今天" : dateStr === tomorrow.toISOString().slice(0, 10) ? "・明天" : "";
         return p[1] + "月" + p[2] + "日（週" + weekday + "）" + rel;
+      }
+      // 清單日期標題用：完整年月日，不加「今天／明天／誰預約」，
+      // 後面接「以下預約」並換行（2026年12月19日（週六）／以下預約）
+      function fullDateLabel(dateStr) {
+        var p = dateStr.split("-").map(Number);
+        var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+        var weekday = ["日", "一", "二", "三", "四", "五", "六"][dt.getUTCDay()];
+        return p[0] + "年" + p[1] + "月" + p[2] + "日（週" + weekday + "）";
       }
       function money(n) { return "NT$" + Number(n || 0).toLocaleString("zh-TW"); }
       // 全形轉半形：表單選項／試算表裡可能是全形數字與標點
@@ -1755,8 +1763,8 @@
             return String(a.timeSlot || "").localeCompare(String(b.timeSlot || ""));
           });
           listEl.innerHTML =
-            '<section class="group"><div class="group-head"><h2>' + esc(dateLabel(selectedDate)) +
-            "誰預約</h2><p>" + esc(groupSummary(dayVisible)) + '</p></div><div class="cards">' +
+            '<section class="group"><div class="group-head"><h2>' + esc(fullDateLabel(selectedDate)) +
+            "<br />以下預約</h2><p>" + esc(groupSummary(dayVisible)) + '</p></div><div class="cards">' +
             dayVisible.map(cardHtml).join("") + "</div></section>" + packageDateNoteHtml();
           return;
         }
@@ -1780,13 +1788,14 @@
         if (unassigned.length) groups.push({ title: "待敲定日期", bookings: sortWithin(unassigned) });
         var dates = Object.keys(byDate).sort();
         dates.filter(function (d) { return d >= today; }).forEach(function (d) {
-          groups.push({ title: dateLabel(d), bookings: sortWithin(byDate[d]) });
+          groups.push({ title: fullDateLabel(d), bookings: sortWithin(byDate[d]) });
         });
         dates.filter(function (d) { return d < today; }).reverse().forEach(function (d) {
-          groups.push({ title: dateLabel(d) + "（已過去）", bookings: sortWithin(byDate[d]) });
+          groups.push({ title: fullDateLabel(d) + "（已過去）", bookings: sortWithin(byDate[d]) });
         });
         listEl.innerHTML = groups.map(function (g) {
-          return '<section class="group"><div class="group-head"><h2>' + esc(g.title) + "</h2><p>" +
+          return '<section class="group"><div class="group-head"><h2>' + esc(g.title) +
+            "<br />以下預約</h2><p>" +
             esc(groupSummary(g.bookings)) + '</p></div><div class="cards">' +
             g.bookings.map(cardHtml).join("") + "</div></section>";
         }).join("");
