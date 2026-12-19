@@ -457,7 +457,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 修訂・電話長按撥打</p>
+      <p class="version">版本：12/19 新時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -668,7 +668,7 @@
             rawTimestamp: row[0] == null ? "" : String(row[0]),
             submittedAt: formatSubmitted(row[0]),
             name: name, phone: phone, lineName: cellStr(row[3]),
-            sessionPref: cellStr(row[4]), eventDate: dateOfCell(row[18]), timeSlot: "14:00–15:30",
+            sessionPref: cellStr(row[4]), eventDate: dateOfCell(row[18]), timeSlot: "14:30–16:00",
             participants: participants, companions: companions, toddlers: cellNum(row[7]),
             adults: 0, children: 0, items: [],
             amountDue: sheetAmount > 0 ? sheetAmount : participants * 600 + companions * 200,
@@ -1092,15 +1092,16 @@
         var people = "大人 " + b.adults + " · 小朋友 " + b.children;
         return items ? items + "（" + people + "）" : people;
       }
-      // 套裝場次文字只顯示一次。客人表單填的場次本身就含「下午場 14:00－15:30」
-      // （全形破折號、甚至全形數字），試算表裡也可能已經重複成兩段；
-      // 不管哪種，先把所有「下午場／14:00-15:30」片段全部拿掉，
-      // 只留下星期幾等其他文字，最後統一接一次「下午場 14:00–15:30」。
+      // 套裝場次文字只顯示一次，新時間 14:30–16:00。客人表單填的場次本身就含
+      // 「下午場 14:30－16:00」（舊資料是 14:00－15:30，全形破折號、甚至全形數字），
+      // 試算表裡也可能已經重複成兩段；不管哪種，先把所有「下午場／時間」片段全部拿掉，
+      // 只留下星期幾等其他文字，最後統一接一次「下午場 14:30–16:00」。
       function packageSessionText(b) {
-        var slot = "14:00–15:30";
+        var slot = "14:30–16:00";
         if (b.eventDate) return dateLabel(b.eventDate) + " 下午場 " + slot;
         var base = normalizeFullWidth(b.sessionPref || "")
-          .replace(/(下午場)?\s*14\s*:\s*00\s*[-–—~]\s*15\s*:\s*30/g, "")
+          .replace(/(下午場)?\s*\d{1,2}\s*:\s*\d{2}\s*[-–—~]\s*\d{1,2}\s*:\s*\d{2}/g, "")
+          .replace(/(下午場)?\s*\d{1,2}\s*:\s*\d{2}/g, "")
           .replace(/下午場/g, "")
           .replace(/\s+/g, " ")
           .replace(/^[\s・、,，;；:。-]+|[\s・、,，;；:。-]+$/g, "")
@@ -1109,9 +1110,13 @@
         var sep = /[一-鿿]$/.test(base) ? "" : " ";
         return base + sep + "下午場 " + slot + "・還沒選確定日期";
       }
-      // 單項 DIY 時段文字：同樣先轉半形，避免全形數字顯示不一致
+      // 單項 DIY 時段文字：新時間上午 10:30 開始、下午 14:30 開始。
+      // 舊資料填的是 10:00／14:00，也統一顯示新時間，不讓新舊混雜。
       function slotText(b) {
-        return normalizeFullWidth(b.timeSlot || "").trim();
+        var raw = normalizeFullWidth(b.timeSlot || "").trim();
+        if (/上午|早上|(^|\D)10\s*[:：]/.test(raw)) return "上午場 10:30 開始";
+        if (/下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(raw)) return "下午場 14:30 開始";
+        return raw;
       }
       function peopleCount(b) {
         return b.source === "package"
@@ -1139,7 +1144,8 @@
       function poolKey(dateStr, sess) { return dateStr + "|" + sess; }
       function poolLabel(dateStr, sess) {
         return dateLabel(dateStr) + " " + sess +
-          (sess === "下午場" ? "（套裝＋單項共用 6 桌）" : "（單項 DIY 6 桌）");
+          (sess === "下午場" ? " 14:30 開始（套裝 14:30–16:00＋單項共用 6 桌）"
+            : sess === "上午場" ? " 10:30 開始（單項 DIY 6 桌）" : "");
       }
       // overrideDate：套裝確認前管理者剛選的確定日期，先用它算那一場剩幾位
       function poolOf(b, overrideDate) {
@@ -1633,8 +1639,8 @@
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
               : "這天還沒有預約") +
-            "<br />上午場已確認 " + amPeople + " 人，還剩 " + Math.max(SESSION_CAP - amPeople, 0) +
-            " 位；下午場（套裝＋單項共用 6 桌）已確認 " + pmPeople + " 人，還剩 " +
+            "<br />上午場 10:30 已確認 " + amPeople + " 人，還剩 " + Math.max(SESSION_CAP - amPeople, 0) +
+            " 位；下午場 14:30（套裝＋單項共用 6 桌）已確認 " + pmPeople + " 人，還剩 " +
             Math.max(SESSION_CAP - pmPeople, 0) + " 位。";
         } else {
           dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
