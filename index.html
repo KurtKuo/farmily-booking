@@ -186,13 +186,16 @@
       .who { margin-top: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
       .who h3 { margin: 0; font-size: 2rem; font-weight: 900; min-width: 0; }
       .who .line-name { font-size: 1.15rem; font-weight: 800; color: var(--dim); min-width: 0; }
-      a.phone {
+      a.phone, span.phone {
         display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%;
-        min-height: 3rem; padding: 0.35rem 1.05rem; border-radius: 999px;
+        min-height: 3.4rem; padding: 0.45rem 1.15rem; border-radius: 999px;
         background: var(--green-soft); color: var(--accent);
         font-size: 1.5rem; font-weight: 900; text-decoration: none;
         font-variant-numeric: tabular-nums;
+        touch-action: manipulation; -webkit-tap-highlight-color: transparent;
       }
+      a.phone { cursor: pointer; }
+      a.phone:active { background: var(--accent); color: var(--on-accent); }
       .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; }
 
       .facts { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.75rem; }
@@ -1035,6 +1038,27 @@
         return p[1] + "月" + p[2] + "日（週" + weekday + "）" + rel;
       }
       function money(n) { return "NT$" + Number(n || 0).toLocaleString("zh-TW"); }
+      // 電話正規化（顯示／撥號／搜尋／複製用）：試算表若把手機存成數字，
+      // 開頭的 0 會被吃掉（0911… 變 911…），tel:911… 撥不出去，所以補回 0；
+      // +886 開頭也換回國內 0 開頭。b.phone 原始值不動，寫回橋樑核對身分時
+      // 橋樑是拿原始值跟試算表比對，改了會核對失敗、改不了狀態和座位。
+      function phoneDigits(raw) {
+        var s = String(raw == null ? "" : raw).trim();
+        var plus = s.charAt(0) === "+";
+        var d = s.replace(/\D/g, "");
+        if (!d) return "";
+        if (d.indexOf("886") === 0 && d.length >= 11) {
+          var rest = d.slice(3);
+          return rest.charAt(0) === "0" ? rest : "0" + rest;
+        }
+        if (/^9\d{8}$/.test(d)) return "0" + d; // 台灣手機被吃掉開頭 0
+        return plus && d.charAt(0) !== "0" ? "+" + d : d;
+      }
+      function phoneDisplay(raw) {
+        var d = phoneDigits(raw);
+        if (/^09\d{8}$/.test(d)) return d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7);
+        return d || String(raw == null ? "" : raw).trim();
+      }
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -1049,6 +1073,23 @@
         var items = (b.items || []).map(function (i) { return i.label + "×" + i.qty; }).join("、");
         var people = "大人 " + b.adults + " · 小朋友 " + b.children;
         return items ? items + "（" + people + "）" : people;
+      }
+      // 套裝場次文字只顯示一次：客人表單填的場次本身就含「下午場 14:00–15:30」
+      // （例如「星期六下午場 14:00–15:30」），不要再接一次下午場和時間。
+      // 客人只填星期六／星期日時，才補上「下午場 14:00–15:30」。
+      function packageSessionText(b) {
+        var slot = b.timeSlot || "14:00–15:30";
+        if (b.eventDate) return dateLabel(b.eventDate) + " 下午場 " + slot;
+        var pref = (b.sessionPref || "").trim().replace(/[。・\s]+$/, "");
+        if (!pref) return "場次未填・下午場 " + slot + "・還沒選確定日期";
+        var text = pref;
+        if (!/下午/.test(text)) {
+          text = /14\s*[:：]/.test(text)
+            ? text.replace(/\s*(14\s*[:：])/, "下午場 $1")
+            : text + "下午場";
+        }
+        if (!/14\s*[:：]/.test(text)) text += " " + slot;
+        return text + "・還沒選確定日期";
       }
       function peopleCount(b) {
         return b.source === "package"
@@ -1176,7 +1217,7 @@
       function visibleBookings() {
         var q = searchText.trim().replace(/[^0-9]/g, "");
         return BOOKINGS.filter(function (b) {
-          if (q && String(b.phone || "").replace(/[^0-9]/g, "").indexOf(q) === -1) return false;
+          if (q && phoneDigits(b.phone).replace(/[^0-9]/g, "").indexOf(q) === -1) return false;
           // 選了日期就只看那一天；套裝沒有指定日期（只填週六／週日），不會出現在單日清單
           if (selectedDate && b.eventDate !== selectedDate) return false;
           switch (filter) {
@@ -1234,7 +1275,7 @@
         var overdue = b.status === "pending_payment" && b.payDeadline && b.payDeadline < today;
         var dueToday = b.status === "pending_payment" && b.payDeadline === today;
         var mismatch = b.amountPaid != null && b.amountPaid !== b.amountDue;
-        var phoneDigits = String(b.phone || "").replace(/[^0-9+]/g, "");
+        var tel = phoneDigits(b.phone);
 
         var html = '<article class="card"><div class="badges">';
         html += '<span class="badge ' + b.source + '">' + (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "</span>";
@@ -1246,18 +1287,17 @@
 
         html += '<div class="who"><h3>' + esc(displayName(b)) + "</h3>";
         if (b.lineName) html += '<span class="line-name">LINE：' + esc(mode === "manager" ? b.lineName : maskName(b.lineName)) + "</span>";
-        if (b.phone) {
-          html += '<a class="phone" href="tel:' + esc(phoneDigits) + '" aria-label="打電話給這組客人">📞 ' + esc(b.phone) + "</a>";
+        if (tel) {
+          html += '<a class="phone" href="tel:' + esc(tel) + '" aria-label="打電話給這組客人 ' +
+            esc(phoneDisplay(b.phone)) + '">📞 ' + esc(phoneDisplay(b.phone)) + "</a>";
+        } else if (b.phone) {
+          html += '<span class="phone">📞 ' + esc(b.phone) + "</span>";
         }
         html += "</div>";
 
         html += '<p class="what">' + esc(
           b.source === "package"
-            ? (b.eventDate
-                ? dateLabel(b.eventDate) + " 下午場 " + (b.timeSlot || "") +
-                  (b.sessionPref ? "・客人填：" + b.sessionPref : "")
-                : (b.sessionPref || "場次未填") + " 下午場 " + (b.timeSlot || "") + "・還沒選確定日期") +
-              "・" + whatText(b)
+            ? packageSessionText(b) + "・" + whatText(b)
             : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "") + "・" + whatText(b)
         ) + "</p>";
 
@@ -1301,8 +1341,7 @@
               : capacityHtml(selectedDate, "下午場", party, b.id));
             html += datePickerHtml(b, selectedDate,
               "📅 確認前先選確定日期（下午場）",
-              "客人填：" + (b.sessionPref || "場次未填") +
-                "。下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；確認時日期會存回試算表。",
+              "下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；確認時日期會存回試算表。",
               extra);
           } else if (b.source === "diy" && b.status === "pending_confirm") {
             // 單項確認前一樣先看那一場剩幾位：下午場與套裝合併算，上午場另算 60 位
@@ -1324,8 +1363,7 @@
               ? "⏰ 滿了，確定還是改這天？" : null;
             var picker = datePickerHtml(b, selectedDate,
               b.eventDate ? "📅 改確定日期（下午場）" : "📅 補選確定日期（下午場）",
-              "客人填：" + (b.sessionPref || "場次未填") +
-                "。下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位。",
+              "下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位。",
               extra2) +
               '<div class="card-actions"><button type="button" class="primary" data-set-date="' +
               esc(b.id) + '"' + (busy || !selectedDate ? " disabled" : "") + ">" +
@@ -1797,10 +1835,9 @@
         var lines = [
           (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "・" + STATUS_LABEL[b.status],
           "姓名：" + (b.name || "（未填）") + (b.lineName ? "（LINE：" + b.lineName + "）" : ""),
-          "電話：" + (b.phone || "（未填）"),
+          "電話：" + (b.phone ? phoneDisplay(b.phone) : "（未填）"),
           (b.source === "package"
-            ? (b.eventDate ? dateLabel(b.eventDate) + " 下午場" : (b.sessionPref || "場次未填") + "・還沒選確定日期") +
-              " " + (b.timeSlot || "")
+            ? packageSessionText(b)
             : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + (b.timeSlot || "")) + "・" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
