@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- 電話連結由頁面自己做（點一下撥打），不要 iOS 自動偵測數字變長按連結 -->
+    <meta name="format-detection" content="telephone=no" />
     <!-- 避免手機／App 內建瀏覽器一直用舊版快取（GitHub Pages 更新後還看到舊畫面） -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
@@ -197,8 +199,12 @@
         font-size: 1.5rem; font-weight: 900; text-decoration: none;
         font-variant-numeric: tabular-nums;
         touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        /* 點一下就撥打：不要長按選單、不要選取電話文字 */
+        -webkit-touch-callout: none;
+        -webkit-user-select: none; user-select: none;
       }
       a.phone { cursor: pointer; }
+      a.phone .call-hint { font-size: 1.05rem; font-weight: 900; opacity: 0.85; white-space: nowrap; }
       a.phone:active { background: var(--accent); color: var(--on-accent); }
       .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; }
 
@@ -453,7 +459,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 修訂・電話補 0・場次只顯示一次</p>
+      <p class="version">版本：12/19 修訂・點一下電話就撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1306,8 +1312,9 @@
         html += '<div class="who"><h3>' + esc(displayName(b)) + "</h3>";
         if (b.lineName) html += '<span class="line-name">LINE：' + esc(mode === "manager" ? b.lineName : maskName(b.lineName)) + "</span>";
         if (tel) {
-          html += '<a class="phone" href="tel:' + esc(tel) + '" aria-label="打電話給這組客人 ' +
-            esc(phoneDisplay(b.phone)) + '">📞 ' + esc(phoneDisplay(b.phone)) + "</a>";
+          html += '<a class="phone" href="tel:' + esc(tel) + '" data-call="' + esc(tel) +
+            '" aria-label="點一下打電話給這組客人 ' + esc(phoneDisplay(b.phone)) +
+            '">📞 ' + esc(phoneDisplay(b.phone)) + ' <span class="call-hint">點一下撥打</span></a>';
         } else if (b.phone) {
           html += '<span class="phone">📞 ' + esc(phoneDisplay(b.phone)) + "</span>";
         }
@@ -1760,6 +1767,15 @@
 
       // 管理模式：複製客人資料（貼到 LINE 回覆用）
       document.getElementById("list").addEventListener("click", function (e) {
+        // 點一下電話就撥打：IG／LINE 等 App 內建瀏覽器常擋 tel: 連結的單點
+        // （要長按才跳出撥打選單），所以攔下點擊、直接用程式跳到撥號。
+        // href="tel:…" 仍保留，JS 沒跑時長按／一般瀏覽器照樣能撥。
+        var callLink = e.target.closest("[data-call]");
+        if (callLink) {
+          e.preventDefault();
+          window.location.assign("tel:" + callLink.getAttribute("data-call"));
+          return;
+        }
         if (e.target.closest("[data-reload]")) { notice = ""; loadBookings(); return; }
         if (e.target.closest("[data-view-unassigned]")) {
           selectedDate = null;
