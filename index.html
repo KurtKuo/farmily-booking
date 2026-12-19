@@ -206,7 +206,7 @@
       a.phone { cursor: pointer; }
       a.phone .call-hint { font-size: 1.05rem; font-weight: 900; opacity: 0.85; white-space: nowrap; }
       a.phone:active { background: var(--accent); color: var(--on-accent); }
-      .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; }
+      .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; white-space: pre-line; }
       /* 時間兩列分開看：客人填的意願（週六／週日／都可以）＋真的時間
          （還沒敲定＝待確認時間，敲定了＝已確認時間＋日期），不要混成一句 */
       .time-lines { margin-top: 0.85rem; display: grid; gap: 0.5rem; }
@@ -490,7 +490,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/20 版・桌位表顯示每組材料與每桌總份數（披薩分口味、套裝一律草莓）・電話長按撥打</p>
+      <p class="version">版本：12/20 版・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1129,9 +1129,13 @@
           if (b.toddlers > 0) parts.push("未滿3歲免費 " + b.toddlers + " 人");
           return parts.join(" · ");
         }
-        var items = (b.items || []).map(function (i) { return i.label + "×" + i.qty; }).join("、");
-        var people = "大人 " + b.adults + " · 小朋友 " + b.children;
-        return items ? items + "（" + people + "）" : people;
+        // 單項逐列顯示：一項一行，最後一行人數，工作人員一眼對照
+        // 例：海鮮披薩×2／香草盆栽×1／草莓果醬×5／（大人 3 · 小孩 2）
+        var lines = (b.items || []).map(function (i) { return i.label + "×" + i.qty; });
+        var people = "大人 " + b.adults + " · 小孩 " + b.children;
+        if (!lines.length) return people;
+        lines.push("（" + people + "）");
+        return lines.join("\n");
       }
       // 套裝時間分兩件事顯示，不要混成一句：
       // 1) 意願：客人表單填的週六／週日／都可以（表單選項本身含「下午場
