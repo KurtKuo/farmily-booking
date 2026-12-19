@@ -294,7 +294,7 @@
       .banner.error { background: var(--berry); color: #ffffff; }
       @media (prefers-color-scheme: dark) { .banner.error { color: #2a0d16; } }
       .notice {
-        margin-top: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius);
+        margin-top: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius); white-space: pre-line;
         background: var(--amber-soft); color: var(--amber);
         font-size: 1.3rem; font-weight: 900; line-height: 1.6; text-align: center;
       }
@@ -335,7 +335,7 @@
 
       /* 確認付款／確認預約前：這一場還剩幾位，滿了紅字提醒喬時間 */
       .capacity {
-        margin-top: 0.95rem; padding: 1rem 1.15rem; border-radius: var(--radius);
+        margin-top: 0.95rem; padding: 1rem 1.15rem; border-radius: var(--radius); white-space: pre-line;
         background: var(--green-soft); color: var(--accent);
         font-size: 1.3rem; font-weight: 900; line-height: 1.6;
       }
@@ -357,11 +357,11 @@
       .pool-tabs { margin-top: 1rem; display: grid; gap: 0.65rem; }
       .pool-tabs button {
         border: 0; cursor: pointer; border-radius: var(--radius); min-width: 0;
-        padding: 0.9rem 1rem; font-size: 1.35rem; font-weight: 900; line-height: 1.5;
+        padding: 0.9rem 1rem; font-size: 1.35rem; font-weight: 900; line-height: 1.5; white-space: pre-line;
         background: var(--surface); color: var(--text);
       }
       .pool-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-      .seat-pool-name { margin: 1.1rem 0 0; font-size: 1.6rem; font-weight: 900; }
+      .seat-pool-name { margin: 1.1rem 0 0; font-size: 1.6rem; font-weight: 900; line-height: 1.5; white-space: pre-line; }
       .seat-summary { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
       .seat-summary .box { background: var(--surface); border-radius: var(--radius); padding: 0.9rem 0.4rem; text-align: center; min-width: 0; }
       .seat-summary .box b { display: block; font-size: 2.2rem; font-weight: 900; line-height: 1.2; }
@@ -471,7 +471,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 晚上版・套裝卡片已拿掉重複的日期＋下午場那段（只留意願，待確認／已確認時間和日期看下面框）・日期標題「2026年12月19日（週六）／以下預約」・電話長按撥打</p>
+      <p class="version">版本：12/20 版・預設今天預約・確認前只顯示日期與剩餘人數・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -509,11 +509,11 @@
       </section>
 
       <section class="date-bar" aria-label="選日期看預約">
-        <h2>看哪一天的預約？</h2>
+        <h2>顯示預約日期</h2>
         <div class="date-quick">
-          <button type="button" id="date-today" aria-pressed="false">今天預約</button>
+          <button type="button" id="date-today" aria-pressed="true">今天預約</button>
           <button type="button" id="date-tomorrow" aria-pressed="false">明天預約</button>
-          <button type="button" id="date-all" aria-pressed="true">全部日期</button>
+          <button type="button" id="date-all" aria-pressed="false">全部日期</button>
         </div>
         <div class="date-picker">
           <button type="button" id="date-prev">◀ 前一天</button>
@@ -825,8 +825,8 @@
               if (peopleCount(cur) > remain) {
                 busyId = null;
                 confirmOverId = b.id + "|" + dateStr;
-                notice = "⏰ " + poolLabel(dateStr, sess) + "已確認 " + confirmedPeople +
-                  " 人，只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
+                notice = "⏰ " + poolLabel(dateStr, sess, poolActivityText(dateStr, sess, cur)) + "\n已確認 " + confirmedPeople +
+                  " 人・只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
                   " 人。請先跟客人喬時間；確定還是要確認，再按一次確認按鈕。";
                 render();
                 return null;
@@ -921,8 +921,8 @@
             if (peopleCount(cur) > remain) {
               busyId = null;
               confirmOverId = "date:" + b.id + "|" + dateStr;
-              notice = "⏰ " + poolLabel(dateStr, "下午場") + "已確認 " + confirmedPeople +
-                " 人，只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
+              notice = "⏰ " + poolLabel(dateStr, "下午場", poolActivityText(dateStr, "下午場", cur)) + "\n已確認 " + confirmedPeople +
+                " 人・只剩 " + Math.max(remain, 0) + " 位，放不下這組 " + peopleCount(cur) +
                 " 人。請先跟客人喬時間；確定還是要改這天，再按一次存日期按鈕。";
               render();
               return null;
@@ -1197,10 +1197,33 @@
           : "時段未填";
       }
       function poolKey(dateStr, sess) { return dateStr + "|" + sess; }
-      function poolLabel(dateStr, sess) {
+      // 場次標示只留三行：日期＋場次時間／活動／已確認・還剩（第三行由呼叫處接）。
+      // 中間活動列依實際客人顯示：套裝寫「套裝活動」，單項寫出項目
+      //（草莓果醬、草莓披薩…）；還沒客人時下午場先寫「單項or套裝」、上午場寫「單項」。
+      function poolLabel(dateStr, sess, activity) {
+        var act = activity || (sess === "下午場" ? "單項or套裝" : sess === "上午場" ? "單項" : "");
         return dateLabel(dateStr) + " " + sess +
-          (sess === "下午場" ? " 14:30 開始（套裝 14:30–16:00＋單項共用 6 桌）"
-            : sess === "上午場" ? " 10:30 開始（單項 DIY 6 桌）" : "");
+          (sess === "下午場" ? " 14:30" : sess === "上午場" ? " 10:30" : "") +
+          (act ? "\n活動：" + act : "");
+      }
+      function activityTextFor(list) {
+        var seen = {};
+        (list || []).forEach(function (b) {
+          if (b.source === "package") seen["套裝活動"] = true;
+          else if (b.items && b.items.length) b.items.forEach(function (i) { seen[i.label] = true; });
+          else seen["單項"] = true;
+        });
+        var order = ["套裝活動"].concat(DIY_ITEMS.map(function (i) { return i.label; })).concat(["單項"]);
+        return order.filter(function (a) { return seen[a]; }).join("、");
+      }
+      // 這一場已確認客人的活動；extra 是正在確認／改日期的這組，也一起算進去顯示
+      function poolActivityText(dateStr, sess, extra) {
+        var key = poolKey(dateStr, sess);
+        var list = BOOKINGS.filter(function (b) {
+          return b.status === "confirmed" && poolOf(b).key === key && (!extra || b.id !== extra.id);
+        });
+        if (extra) list.push(extra);
+        return activityTextFor(list);
       }
       // overrideDate：套裝確認前管理者剛選的確定日期，先用它算那一場剩幾位
       function poolOf(b, overrideDate) {
@@ -1230,19 +1253,18 @@
             ? s + peopleCount(b) : s;
         }, 0);
       }
-      // 確認前容量提醒：這一場已確認幾人、還剩幾位、這組放不放得下
+      // 確認前容量提醒：只顯示日期與已確認／剩餘人數，滿了才多一行喬時間提醒
       function capacityHtml(dateStr, sess, party, excludeId) {
         var confirmedPeople = poolConfirmedPeople(poolKey(dateStr, sess), excludeId);
         var remain = SESSION_CAP - confirmedPeople;
-        var label = poolLabel(dateStr, sess);
+        var label = dateLabel(dateStr).replace("・", " ");
         if (party <= remain) {
-          return '<div class="capacity">🪑 ' + esc(label) + "已確認 " + confirmedPeople +
-            " 人，還剩 " + remain + " 位。這組 " + party + " 人，確認後剩 " +
-            (remain - party) + " 位。</div>";
+          return '<div class="capacity">🪑 ' + esc(label) + "\n已確認 " + confirmedPeople +
+            " 人，剩 " + remain + " 位</div>";
         }
-        return '<div class="capacity full">⏰ 這一場滿了！' + esc(label) + "已確認 " +
-          confirmedPeople + " 人，只剩 " + Math.max(remain, 0) + " 位，這組 " + party +
-          " 人放不下。請先跟客人喬時間，再確認。</div>";
+        return '<div class="capacity full">⏰ 這一場滿了！\n🪑 ' + esc(label) + "\n已確認 " +
+          confirmedPeople + " 人，剩 " + Math.max(remain, 0) + " 位\n這組 " + party +
+          " 人放不下，請先跟客人喬時間，再確認。</div>";
       }
       // 接下來 4 個週六／週日，給管理者快選確定日期（大按鈕，不用慢慢滑日期）
       function nextWeekendOptions() {
@@ -1269,11 +1291,15 @@
           if (b.status !== "confirmed") return;
           var p = poolOf(b);
           if (!map[p.key]) {
-            map[p.key] = { key: p.key, label: p.label, sort: p.sort, bookings: [], people: 0, unassigned: 0 };
+            map[p.key] = { key: p.key, label: p.label, sort: p.sort, date: p.date, session: p.session, bookings: [], people: 0, unassigned: 0 };
           }
           map[p.key].bookings.push(b);
           map[p.key].people += peopleCount(b);
           if (!b.table) map[p.key].unassigned++;
+        });
+        Object.keys(map).forEach(function (k) {
+          var pool = map[k];
+          if (pool.date) pool.label = poolLabel(pool.date, pool.session, activityTextFor(pool.bookings));
         });
         return Object.keys(map).map(function (k) { return map[k]; })
           .sort(function (a, b) { return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; });
@@ -1286,7 +1312,7 @@
 
       var filter = "all";
       var searchText = "";
-      var selectedDate = null; // null = 全部日期；"YYYY-MM-DD" = 只看那一天（單項 DIY 的希望日期）
+      var selectedDate = todayTaipei(); // 預設只看今天預約；null = 全部日期；"YYYY-MM-DD" = 只看那一天
 
       function counts() {
         return {
@@ -1436,10 +1462,10 @@
             var extra2 = warnHtml || bridgeWarnHtml || (!selectedDate
               ? '<div class="capacity warn">⏰ 這組已確認但還沒選確定日期，選好存起來才會進座位安排。</div>'
               : selectedDate === b.eventDate
-                ? '<div class="capacity">🪑 ' + esc(poolLabel(b.eventDate, "下午場")) + "已確認 " +
-                  poolConfirmedPeople(poolKey(b.eventDate, "下午場")) + " 人，還剩 " +
+                ? '<div class="capacity">🪑 ' + esc(dateLabel(b.eventDate).replace("・", " ")) + "\n已確認 " +
+                  poolConfirmedPeople(poolKey(b.eventDate, "下午場")) + " 人，剩 " +
                   Math.max(SESSION_CAP - poolConfirmedPeople(poolKey(b.eventDate, "下午場")), 0) +
-                  " 位（已含這組 " + party + " 人）。</div>"
+                  " 位</div>"
                 : capacityHtml(selectedDate, "下午場", party, b.id));
             var dateOverLabel = confirmOverId === "date:" + b.id + "|" + selectedDate
               ? "⏰ 滿了，確定還是改這天？" : null;
@@ -1509,9 +1535,8 @@
       function renderSeat() {
         var el = document.getElementById("seat-body");
         var head = '<h2 class="seat-title">🪑 座位安排</h2>' +
-          '<p class="seat-hint">共用同 6 桌，每桌 10 位，一場最多 60 位。<br />' +
-          "下午場套裝＋單項 DIY 一起算 60 位；上午場單項 DIY 另算 60 位。<br />" +
-          "點一組客人，再點桌子，就安排好了。點已安排的客人可以移出。</p>";
+          '<p class="seat-hint">上午場60人<br />只有單項<br /><br />' +
+          "下午場60人<br />包含單項與套裝</p>";
         var msg = seatMsg ? '<div class="seat-msg" role="status">' + esc(seatMsg) + "</div>" : "";
         if (loadState === "loading" && BOOKINGS.length === 0) {
           el.innerHTML = head +
@@ -1692,9 +1717,10 @@
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
               : "這天還沒有預約") +
-            "<br />上午場 10:30 已確認 " + amPeople + " 人，還剩 " + Math.max(SESSION_CAP - amPeople, 0) +
-            " 位；下午場 14:30（套裝＋單項共用 6 桌）已確認 " + pmPeople + " 人，還剩 " +
-            Math.max(SESSION_CAP - pmPeople, 0) + " 位。";
+            "<br />上午場 10:30<br />活動：" + esc(poolActivityText(selectedDate, "上午場") || "單項") +
+            "<br />已確認 " + amPeople + " 人・還剩 " + Math.max(SESSION_CAP - amPeople, 0) + " 位" +
+            "<br /><br />下午場 14:30<br />活動：" + esc(poolActivityText(selectedDate, "下午場") || "單項or套裝") +
+            "<br />已確認 " + pmPeople + " 人・還剩 " + Math.max(SESSION_CAP - pmPeople, 0) + " 位";
         } else {
           dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
         }
@@ -1900,7 +1926,7 @@
                 peopleCount(target) > SESSION_CAP -
                   poolConfirmedPeople(poolKey(chosenDate, sess), target.id)) {
               confirmOverId = ackKey;
-              notice = "⏰ " + poolLabel(chosenDate, sess) + "滿了，放不下這組 " +
+              notice = "⏰ " + poolLabel(chosenDate, sess, poolActivityText(chosenDate, sess, target)) + "\n滿了，放不下這組 " +
                 peopleCount(target) + " 人。請先跟客人喬時間；確定還是要確認，再按一次確認按鈕。";
               render();
               return;
@@ -2077,7 +2103,7 @@
         seatSelectedId = null;
         seatMsg = "";
         busySeatId = null;
-        selectedDate = null;
+        selectedDate = todayTaipei(); // 每次進入預設看今天預約
         filter = "all";
         pin = "";
         pinError.textContent = "";
@@ -2139,7 +2165,7 @@
         seatSelectedId = null;
         seatMsg = "";
         busySeatId = null;
-        selectedDate = null;
+        selectedDate = todayTaipei();
         filter = "all";
         pin = "";
         drawPin();
