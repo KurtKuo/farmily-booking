@@ -205,6 +205,14 @@
       a.phone .call-hint { font-size: 1.05rem; font-weight: 900; opacity: 0.85; white-space: nowrap; }
       a.phone:active { background: var(--accent); color: var(--on-accent); }
       .what { margin: 0.75rem 0 0; font-size: 1.35rem; font-weight: 800; line-height: 1.6; }
+      /* 時間兩列分開看：客人填的意願（週六／週日／都可以）＋真的時間
+         （還沒敲定＝待確認時間，敲定了＝已確認時間＋日期），不要混成一句 */
+      .time-lines { margin-top: 0.85rem; display: grid; gap: 0.5rem; }
+      .time-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.7rem; font-size: 1.4rem; font-weight: 900; line-height: 1.5; }
+      .time-line .t-label { flex: none; border-radius: 999px; padding: 0.18rem 0.85rem; font-size: 1.1rem; font-weight: 900; }
+      .time-line .t-label.pref { background: var(--berry-soft); color: var(--berry); }
+      .time-line .t-label.pending { background: var(--amber-soft); color: var(--amber); }
+      .time-line .t-label.done { background: var(--green-soft); color: var(--accent); }
 
       .facts { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.75rem; }
       .fact { background: var(--bg); border-radius: var(--radius); padding: 0.6rem 1rem; min-width: 0; }
@@ -457,7 +465,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/19 新時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
+      <p class="version">版本：12/19 意願＋待確認／已確認時間・套裝 14:30–16:00・單項 10:30／14:30・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1092,13 +1100,13 @@
         var people = "大人 " + b.adults + " · 小朋友 " + b.children;
         return items ? items + "（" + people + "）" : people;
       }
-      // 套裝場次文字只顯示一次，新時間 14:30–16:00。客人表單填的場次本身就含
-      // 「下午場 14:30－16:00」（舊資料是 14:00－15:30，全形破折號、甚至全形數字），
-      // 試算表裡也可能已經重複成兩段；不管哪種，先把所有「下午場／時間」片段全部拿掉，
-      // 只留下星期幾等其他文字，最後統一接一次「下午場 14:30–16:00」。
-      function packageSessionText(b) {
-        var slot = "14:30–16:00";
-        if (b.eventDate) return dateLabel(b.eventDate) + " 下午場 " + slot;
+      // 套裝時間分兩件事顯示，不要混成一句：
+      // 1) 意願：客人表單填的週六／週日／都可以（表單選項本身含「下午場
+      //    14:30－16:00」，舊資料是 14:00－15:30、全形標點，甚至重複兩段，
+      //    先把所有「下午場／時間」片段拿掉，只判斷星期幾）。
+      // 2) 真的時間：管理確認時選的確定日期。有日期＝已確認時間（顯示日期），
+      //    還沒選＝待確認時間。已確認日期後意願也要留著，才知道客人原本想哪天。
+      function packagePrefText(b) {
         var base = normalizeFullWidth(b.sessionPref || "")
           .replace(/(下午場)?\s*\d{1,2}\s*:\s*\d{2}\s*[-–—~]\s*\d{1,2}\s*:\s*\d{2}/g, "")
           .replace(/(下午場)?\s*\d{1,2}\s*:\s*\d{2}/g, "")
@@ -1106,9 +1114,39 @@
           .replace(/\s+/g, " ")
           .replace(/^[\s・、,，;；:。-]+|[\s・、,，;；:。-]+$/g, "")
           .trim();
-        if (!base) return "場次未填・下午場 " + slot + "・還沒選確定日期";
-        var sep = /[一-鿿]$/.test(base) ? "" : " ";
-        return base + sep + "下午場 " + slot + "・還沒選確定日期";
+        var sat = /六/.test(base);
+        var sun = /日|天/.test(base);
+        if (/都可以|皆可|都行|任一/.test(base) || (sat && sun)) return "週六、週日都可以";
+        if (sat) return "週六";
+        if (sun) return "週日";
+        return base || "未填";
+      }
+      // 卡片上的時間列：意願一列、待確認／已確認時間一列（單項 DIY 沒有
+      // 週六週日意願，客人填的日期在農園確認前就是待確認時間）
+      function timeLinesHtml(b) {
+        var html = '<div class="time-lines">';
+        if (b.source === "package") {
+          html += '<p class="time-line"><span class="t-label pref">意願</span><span>' +
+            esc(packagePrefText(b)) + "</span></p>";
+          html += b.eventDate
+            ? '<p class="time-line"><span class="t-label done">已確認時間</span><span>' +
+              esc(dateLabel(b.eventDate) + " 下午場 14:30–16:00") + "</span></p>"
+            : '<p class="time-line"><span class="t-label pending">待確認時間</span><span>' +
+              "還沒選確定日期・下午場 14:30–16:00</span></p>";
+        } else {
+          var done = b.status === "confirmed";
+          html += '<p class="time-line"><span class="t-label ' + (done ? "done" : "pending") + '">' +
+            (done ? "已確認時間" : "待確認時間") + "</span><span>" +
+            esc((b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b)) +
+            "</span></p>";
+        }
+        return html + "</div>";
+      }
+      // 複製客人資料用的純文字版，跟卡片一樣意願／確定時間分開寫
+      function packageSessionText(b) {
+        return "意願：" + packagePrefText(b) + "\n" + (b.eventDate
+          ? "已確認時間：" + dateLabel(b.eventDate) + " 下午場 14:30–16:00"
+          : "待確認時間：還沒選確定日期・下午場 14:30–16:00");
       }
       // 單項 DIY 時段文字：新時間上午 10:30 開始、下午 14:30 開始。
       // 舊資料填的是 10:00／14:00，也統一顯示新時間，不讓新舊混雜。
@@ -1324,18 +1362,16 @@
         }
         html += "</div>";
 
-        html += '<p class="what">' + esc(
-          b.source === "package"
-            ? packageSessionText(b) + "・" + whatText(b)
-            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b) + "・" + whatText(b)
-        ) + "</p>";
+        html += timeLinesHtml(b);
+        html += '<p class="what">' + esc(whatText(b)) + "</p>";
 
         html += '<div class="facts">';
         html += '<div class="fact"><span class="label">應收金額</span><span class="value">' + money(b.amountDue) + "</span></div>";
         if (b.source === "package") {
-          html += '<div class="fact"><span class="label">確定日期（下午場）</span><span class="value' +
-            (b.eventDate ? "" : " dim") + '">' +
-            esc(b.eventDate ? shortDateLabel(b.eventDate) : "還沒選") + "</span></div>";
+          html += '<div class="fact"><span class="label">' +
+            (b.eventDate ? "已確認時間（下午場）" : "待確認時間（下午場）") +
+            '</span><span class="value' + (b.eventDate ? "" : " dim") + '">' +
+            esc(b.eventDate ? shortDateLabel(b.eventDate) : "還沒選日期") + "</span></div>";
           html += '<div class="fact' + (b.last5 ? " hot" : "") + '"><span class="label">匯款後五碼</span><span class="value' + (b.last5 ? "" : " dim") + '">' + esc(b.last5 || "未填") + "</span></div>";
         }
         if (b.amountPaid != null) {
@@ -1868,9 +1904,11 @@
           (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "・" + STATUS_LABEL[b.status],
           "姓名：" + (b.name || "（未填）") + (b.lineName ? "（LINE：" + b.lineName + "）" : ""),
           "電話：" + (b.phone ? phoneDisplay(b.phone) : "（未填）"),
-          (b.source === "package"
-            ? packageSessionText(b)
-            : (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b)) + "・" + whatText(b),
+          b.source === "package"
+            ? packageSessionText(b) + "\n" + whatText(b)
+            : (b.status === "confirmed" ? "已確認時間：" : "待確認時間：") +
+              (b.eventDate ? dateLabel(b.eventDate) : "日期未填") + " " + slotText(b) +
+              "\n" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
         if (b.status === "confirmed" && b.table) lines.push("座位：" + b.table + " 桌");
