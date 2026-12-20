@@ -490,7 +490,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/20 版・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
+      <p class="version">版本：12/20 版・單項上午場改 11:00 開始（下午 14:30 不變）・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -1188,11 +1188,11 @@
           ? "已確認時間：" + dateLabel(b.eventDate) + "\n下午場 14:30–16:00"
           : "待確認時間：還沒選確定日期\n下午場 14:30–16:00");
       }
-      // 單項 DIY 時段文字：新時間上午 10:30 開始、下午 14:30 開始。
-      // 舊資料填的是 10:00／14:00，也統一顯示新時間，不讓新舊混雜。
+      // 單項 DIY 時段文字：新時間上午 11:00 開始、下午 14:30 開始。
+      // 舊資料填的是 10:00／10:30／14:00，也統一顯示新時間，不讓新舊混雜。
       function slotText(b) {
         var raw = normalizeFullWidth(b.timeSlot || "").trim();
-        if (/上午|早上|(^|\D)10\s*[:：]/.test(raw)) return "上午場 10:30 開始";
+        if (/上午|早上|(^|\D)(10|11)\s*[:：]/.test(raw)) return "上午場 11:00 開始";
         if (/下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(raw)) return "下午場 14:30 開始";
         return raw;
       }
@@ -1260,7 +1260,7 @@
       function sessionOf(b) {
         if (b.source === "package") return "下午場";
         var slot = slotText(b);
-        return /上午|早上|(^|\D)10\s*[:：]/.test(slot) ? "上午場"
+        return /上午|早上|(^|\D)(10|11)\s*[:：]/.test(slot) ? "上午場"
           : /下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(slot) ? "下午場"
           : "時段未填";
       }
@@ -1271,7 +1271,7 @@
       function poolLabel(dateStr, sess, activity) {
         var act = activity || (sess === "下午場" ? "單項or套裝" : sess === "上午場" ? "單項" : "");
         return dateLabel(dateStr) + " " + sess +
-          (sess === "下午場" ? " 14:30" : sess === "上午場" ? " 10:30" : "") +
+          (sess === "下午場" ? " 14:30" : sess === "上午場" ? " 11:00" : "") +
           (act ? "\n活動：" + act : "");
       }
       function activityTextFor(list) {
@@ -1795,7 +1795,7 @@
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
               : "這天還沒有預約") +
-            "<br /><br />上午場 10:30" +
+            "<br /><br />上午場 11:00" +
             "<br />已確認 " + amPeople + " 人・還剩 " + Math.max(SESSION_CAP - amPeople, 0) + " 位" +
             "<br /><br />下午場 14:30" +
             "<br />已確認 " + pmPeople + " 人・還剩 " + Math.max(SESSION_CAP - pmPeople, 0) + " 位";
