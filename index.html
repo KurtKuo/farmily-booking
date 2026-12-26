@@ -187,6 +187,9 @@
       .badge.pending_payment, .badge.pending_confirm { background: var(--amber-soft); color: var(--amber); }
       .badge.pending_check { background: var(--berry-soft); color: var(--berry); }
       .badge.confirmed { background: var(--green-soft); color: var(--accent); }
+      /* 單項現場收款：已收款綠色、未收款黃色提醒，家人和管理者都看得到 */
+      .badge.paid { background: var(--green-soft); color: var(--accent); }
+      .badge.unpaid { background: var(--amber-soft); color: var(--amber); }
       .badge.cancelled { background: var(--bg); color: var(--dim); text-decoration: line-through; }
       .badge.overdue { background: var(--berry); color: #ffffff; }
       @media (prefers-color-scheme: dark) { .badge.overdue { color: #2a0d16; } }
@@ -490,7 +493,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/20 版・單項上午場改 11:00 開始（下午 14:30 不變）・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
+      <p class="version">版本：12/26 版・陪同者小禮物（不含果醬）・可恢復預約・單項可標已收款（需橋樑 v5）・單項上午場 11:00 開始（下午 14:30 不變）・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -564,7 +567,8 @@
     </main>
 
     <script>
-      // 即時橋樑（加密）：預約資料即時向 Google 試算表的 Apps Script 橋樑 v4 讀取，
+      // 即時橋樑（加密）：預約資料即時向 Google 試算表的 Apps Script 橋樑讀取
+      //（v5 起支援單項標已收款 setPaid；已取消恢復預約用既有 setStatus），
       // 不再是快照。橋樑網址與通行碼（token）不以明文放在頁面裡，而是用密碼加密：
       // 家人密碼 6 碼解開 family（看預約＋安排座位，姓名由橋樑在伺服器端先遮罩），
       // 管理密碼 8 碼解開 manager（完整姓名、可改狀態、套裝確定日期和座位寫回試算表）。
@@ -685,7 +689,9 @@
       //   匯款金額/備註/確認事項/應收金額/匯款期限/逾期提醒/狀態（Q 欄）/座位桌號（R 欄）/
       //   確定日期（S 欄，橋樑 v4 在管理確認付款時寫入；客人表單只填週六／週日）
       // 單項DIY預約：時間戳記/姓名/手機/LINE/五項數量/希望日期/希望時段/大人/
-      //   小朋友/小朋友資訊/備註/確認事項/應收金額/狀態（R 欄）/座位桌號（S 欄）
+      //   小朋友/小朋友資訊/備註/確認事項/應收金額/狀態（R 欄）/座位桌號（S 欄）/
+      //   收款狀態（T 欄，第 20 欄 index 19，橋樑 v5 setPaid 寫入；
+      //   值「已收款」／「未收款」，空白視為未收款，現場付款用）
       function parseSheetRows(data) {
         var out = [];
         (data["套裝報名"] || []).forEach(function (row, i) {
@@ -711,6 +717,7 @@
             payDeadline: dateOfCell(row[14]) || (submittedDate ? addDaysStr(submittedDate, 3) : null),
             // R 欄「座位桌號」（橋樑寫入）：A–F，空白＝待安排
             table: /^[A-F]$/.test(cellStr(row[17])) ? cellStr(row[17]) : "",
+            paid: false, // 收款標記只有單項 DIY（現場付款），套裝走匯款核對
             status: TEXT_TO_STATUS[cellStr(row[16])] || (last5 ? "pending_check" : "pending_payment")
           });
         });
@@ -737,6 +744,8 @@
             payDeadline: null,
             // S 欄「座位桌號」（橋樑寫入）：A–F，空白＝待安排
             table: /^[A-F]$/.test(cellStr(row[18])) ? cellStr(row[18]) : "",
+            // T 欄「收款狀態」（橋樑 v5）：只有「已收款」算已收，空白／未收款都算未收
+            paid: cellStr(row[19]) === "已收款",
             status: TEXT_TO_STATUS[cellStr(row[17])] || "pending_confirm"
           });
         });
@@ -833,7 +842,7 @@
             }
             if (cur.source === "package" && bridgeVersion < 4) {
               busyId = null;
-              cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。" };
+              cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v5 恢復與收款版並重新部署（選新版本），再回來確認。" };
               notice = "";
               render();
               return null;
@@ -881,7 +890,9 @@
               delete confirmDates[b.id];
               seatPoolKey = poolOf(cur).key;
             }
-            if (nextStatus === "cancelled") cur.table = "";
+            // 取消、或已取消恢復回待匯款／待核對／待確認，都不佔座位、不進座位表
+            //（橋樑寫入時也會清座位桌號）
+            if (nextStatus !== "confirmed") cur.table = "";
           }
           notice = "已更新：" + (b.name || "這組客人") + " → " + STATUS_LABEL[nextStatus] +
             (nextStatus === "confirmed" && b.source === "package" && (opts.eventDate || b.eventDate)
@@ -896,7 +907,7 @@
               return x.sheet === b.sheet && x.row === b.row;
             })[0];
             if (after && after.eventDate !== wantDate) {
-              notice = "⏰ 狀態已確認，但確定日期沒有存進試算表（橋樑可能還是舊版）。請更新橋樑 v4 後，在這張卡片上補選確定日期。";
+              notice = "⏰ 狀態已確認，但確定日期沒有存進試算表（橋樑可能還是舊版）。請更新橋樑 v5 後，在這張卡片上補選確定日期。";
               render();
             }
           });
@@ -907,12 +918,85 @@
         });
       }
 
+      // 單項 DIY 已確認標記收款（現場付款）：管理者切換已收款／未收款，
+      // 存回試算表單項DIY預約 T 欄「收款狀態」（橋樑 v5 的 setPaid，
+      // 用 phone 核對身分，跟 setStatus 一樣）。
+      // 橋樑還沒更新到 v5 就不寫入、也不假裝成功，直接提醒先更新橋樑。
+      var BRIDGE_PAID_WARN = "橋樑還沒更新，請先更新橋樑到 v5 再標記收款";
+      function setPaid(b, paid) {
+        if (mode !== "manager" || busyId) return;
+        if (b.source !== "diy" || b.status !== "confirmed") return;
+        if (bridgeVersion < 5) {
+          cardWarn = { id: b.id, text: "⏰ " + BRIDGE_PAID_WARN };
+          notice = BRIDGE_PAID_WARN;
+          render();
+          return;
+        }
+        busyId = b.id;
+        notice = "正在寫回試算表…";
+        render();
+        // 跟改狀態一樣，寫入前先即時重讀，核對同一列還是原來那組
+        // 已確認的單項客人、收款狀態也沒被別人改過，才送出 setPaid。
+        bridgeCall({ token: BRIDGE_TOKEN, action: "list" }).then(function (json) {
+          if (!json.ok) throw new Error(json.error || "橋樑回傳錯誤");
+          bridgeVersion = Number(json.version) || 0;
+          BOOKINGS = parseSheetRows(json.data || {});
+          if (bridgeVersion < 5) {
+            busyId = null;
+            cardWarn = { id: b.id, text: "⏰ " + BRIDGE_PAID_WARN };
+            notice = BRIDGE_PAID_WARN;
+            render();
+            return null;
+          }
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (!cur || cur.name !== b.name || cur.phone !== b.phone ||
+              cur.source !== "diy" || cur.status !== "confirmed" || cur.paid !== b.paid) {
+            busyId = null;
+            notice = "資料已變動：這一列已不是原來那組已確認的單項客人（或收款狀態已被改過），已重新整理，請確認後再按一次。";
+            render();
+            return null;
+          }
+          return bridgeCall({
+            token: BRIDGE_TOKEN, action: "setPaid",
+            sheet: "單項DIY預約", row: b.row, phone: b.phone, paid: paid
+          });
+        }).then(function (json) {
+          if (!json) return;
+          busyId = null;
+          if (!json.ok) {
+            if (json.error === "不支援的操作") {
+              cardWarn = { id: b.id, text: "⏰ " + BRIDGE_PAID_WARN };
+              notice = BRIDGE_PAID_WARN;
+            } else {
+              notice = "標記收款失敗：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
+            }
+            render();
+            return;
+          }
+          cardWarn = null;
+          var cur = BOOKINGS.filter(function (x) {
+            return x.sheet === b.sheet && x.row === b.row;
+          })[0];
+          if (cur) cur.paid = paid;
+          notice = "已更新：" + (b.name || "這組客人") + " → " +
+            (paid ? "已收款" : "未收款") + "（已寫回試算表）";
+          render();
+          loadBookings();
+        }).catch(function (err) {
+          busyId = null;
+          notice = "標記收款失敗：" + (err && err.message ? err.message : "網路連線失敗") + "，請確認網路後再試。";
+          render();
+        });
+      }
+
       // 已確認套裝改／補確定日期（例如舊資料還沒選日期，或跟客人喬到別天）：
       // 存回試算表 S 欄；新日期下午場滿了先提醒喬時間，再按一次才真的改。
       function setEventDate(b, dateStr, overAck) {
         if (mode !== "manager" || busyId || !dateStr) return;
         if (bridgeVersion < 4) {
-          cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來選日期。" };
+          cardWarn = { id: b.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表。請管理者在電腦把 Apps Script 更新到 v5 恢復與收款版並重新部署（選新版本），再回來選日期。" };
           render();
           return;
         }
@@ -956,7 +1040,7 @@
           busyId = null;
           if (!json.ok) {
             notice = json.error === "不支援的操作"
-              ? "⏰ 確定日期還沒存起來：橋樑還是舊版。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來選一次。"
+              ? "⏰ 確定日期還沒存起來：橋樑還是舊版。請管理者在電腦把 Apps Script 更新到 v5 恢復與收款版並重新部署（選新版本），再回來選一次。"
               : "存日期失敗：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
             render();
             return;
@@ -1035,7 +1119,7 @@
           busySeatId = null;
           if (!json.ok) {
             seatMsg = json.error === "不支援的操作"
-              ? "⏰ 座位還沒存起來：試算表橋樑還是舊版。請管理者在電腦把橋樑程式碼更新到 v4 確定日期版並重新部署（選新版本），再回來安排一次。"
+              ? "⏰ 座位還沒存起來：試算表橋樑還是舊版。請管理者在電腦把橋樑程式碼更新到 v5 恢復與收款版並重新部署（選新版本），再回來安排一次。"
               : "座位沒存起來：" + (json.error || "橋樑回傳錯誤") + "，請按重新整理後再試。";
             render();
             return;
@@ -1204,16 +1288,18 @@
       // 材料計算（給工作人員備料）：披薩分草莓／海鮮口味、盆栽分草莓／香草，
       // 果醬、記錄卡各算一份。單項照客人填的數量；套裝一律草莓口味——
       // 參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份，
-      // 陪同者含草莓果醬 1 瓶，未滿 3 歲免費不含材料。
-      var MATERIAL_ORDER = ["草莓披薩", "海鮮披薩", "草莓盆栽", "香草盆栽", "草莓果醬", "記錄卡"];
+      // 陪同者改小禮物 1 份、不含果醬（12/26 起），未滿 3 歲免費不含材料。
+      // 小禮物排最後、獨立一行，備料時不要跟果醬混在一起算。
+      var MATERIAL_ORDER = ["草莓披薩", "海鮮披薩", "草莓盆栽", "香草盆栽", "草莓果醬", "記錄卡", "小禮物"];
       function materialsOf(b) {
         var counts = {};
         function add(label, qty) { if (qty > 0) counts[label] = (counts[label] || 0) + qty; }
         if (b.source === "package") {
           add("草莓披薩", b.participants);
           add("草莓盆栽", b.participants);
-          add("草莓果醬", b.participants + b.companions);
+          add("草莓果醬", b.participants);
           add("記錄卡", b.participants);
+          add("小禮物", b.companions);
         } else {
           (b.items || []).forEach(function (i) { add(i.label, i.qty); });
         }
@@ -1457,6 +1543,11 @@
         var html = '<article class="card"><div class="badges">';
         html += '<span class="badge ' + b.source + '">' + (b.source === "package" ? "莓好幸福套裝" : "單項 DIY") + "</span>";
         html += '<span class="badge ' + b.status + '">' + STATUS_LABEL[b.status] + "</span>";
+        // 單項已確認顯示收款狀態（現場付款）：家人看得到標示，管理者另有切換按鈕
+        if (b.source === "diy" && b.status === "confirmed") {
+          html += '<span class="badge ' + (b.paid ? "paid" : "unpaid") + '">' +
+            (b.paid ? "已收款" : "未收款") + "</span>";
+        }
         if (b.status === "confirmed" && b.table) html += '<span class="badge seat">🪑 ' + b.table + " 桌</span>";
         if (overdue) html += '<span class="badge overdue">⚠ 匯款逾期</span>';
         if (dueToday) html += '<span class="badge pending_payment">今天是匯款期限</span>';
@@ -1507,7 +1598,7 @@
           var warnHtml = cardWarn && cardWarn.id === b.id
             ? '<div class="capacity full">' + esc(cardWarn.text) + "</div>" : "";
           var bridgeWarnHtml = bridgeVersion < 4
-            ? '<div class="capacity full">⏰ 橋樑還是舊版，確定日期存不回試算表。請先在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。</div>'
+            ? '<div class="capacity full">⏰ 橋樑還是舊版，確定日期存不回試算表。請先在電腦把 Apps Script 更新到 v5 恢復與收款版並重新部署（選新版本），再回來確認。</div>'
             : "";
           // 套裝確認付款前：先選確定日期，依那天下午場（套裝＋單項共用 6 桌 60 位）
           // 顯示還剩幾位；滿了紅字提醒⏰喬時間，確認按鈕要再按一次才真的確認。
@@ -1550,6 +1641,9 @@
                 "><summary>📅 改確定日期（目前 " + esc(shortDateLabel(b.eventDate)) + "）</summary>" +
                 picker + "</details>"
               : picker;
+          } else if (warnHtml) {
+            // 其他狀態（例如單項已確認標收款時橋樑還沒更新）的提醒顯示在卡片裡
+            html += warnHtml;
           }
           var confirmLabel = confirmOverId && confirmOverId.indexOf(b.id + "|") === 0
             ? "⏰ 滿了，確定還是要確認？" : null;
@@ -1561,8 +1655,16 @@
           } else if (b.status === "pending_payment") {
             html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + '|confirmed"' + (busy ? " disabled" : "") + ">" + (confirmLabel || (selectedDate ? "✓ 已收款・確認" : "先選確定日期，再確認")) + "</button>";
           } else if (b.status === "cancelled") {
+            // 恢復預約（管理者）：套裝回待匯款（已填後五碼回待核對），單項回待確認；
+            // 用既有 setStatus 寫回，座位清除、不佔座位、不進座位表，要重新確認才算數
             var restore = b.source === "package" ? (b.last5 ? "pending_check" : "pending_payment") : "pending_confirm";
-            html += '<button type="button" data-set-status="' + esc(b.id) + "|" + restore + '"' + (busy ? " disabled" : "") + ">恢復預約</button>";
+            html += '<button type="button" class="primary" data-set-status="' + esc(b.id) + "|" + restore + '"' + (busy ? " disabled" : "") + ">恢復預約</button>";
+          }
+          if (b.source === "diy" && b.status === "confirmed") {
+            // 現場付款切換（管理者）：未收款標記已收款，已收款可改回未收款
+            html += b.paid
+              ? '<button type="button" class="primary" data-set-paid="' + esc(b.id) + '|0"' + (busy ? " disabled" : "") + ">改回未收款</button>"
+              : '<button type="button" class="primary" data-set-paid="' + esc(b.id) + '|1"' + (busy ? " disabled" : "") + ">標記已收款</button>";
           }
           if (b.status !== "cancelled") {
             html += confirmCancelId === b.id
@@ -1590,7 +1692,7 @@
       function errorBoxHtml() {
         return '<div class="state-box"><h2>連不上預約資料</h2>' +
           "<p>密碼沒問題，是試算表橋樑還沒接通。請管理者在電腦上這樣做：</p>" +
-          "<ol><li>開彙總試算表 →「擴充功能」→「Apps Script」，確認貼的是 v4 確定日期版程式碼並存檔</li>" +
+          "<ol><li>開彙總試算表 →「擴充功能」→「Apps Script」，確認貼的是 v5 恢復與收款版程式碼並存檔</li>" +
           "<li>「部署」→「管理部署作業」→ 編輯（鉛筆）</li>" +
           "<li>版本選「新版本」，存取權選「任何人」→「部署」</li>" +
           "<li>回到這頁，按下方「重新整理」</li></ol>" +
@@ -1714,7 +1816,7 @@
                 '<span class="material-line">' + esc(materialText(b)) + "</span>" +
                 '<span class="remove-hint">（點此移出）</span></button>';
             }).join("") + "</div>";
-            // 本桌共需材料：果醬／盆栽／披薩（分口味）／記錄卡各幾份
+            // 本桌共需材料：果醬／盆栽／披薩（分口味）／記錄卡／小禮物各幾份
             card += materialTotalHtml(assigned, t + " 桌共需材料", false);
           }
           card += '<button type="button" class="assign-btn" data-seat-table="' + t + '"' +
@@ -1724,7 +1826,7 @@
         }).join("");
         html += "</div>";
 
-        html += '<p class="seat-note">材料算法：套裝一律草莓口味，參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份；陪同者草莓果醬 1 瓶。單項照客人填的數量，披薩分草莓／海鮮口味。' +
+        html += '<p class="seat-note">材料算法：套裝一律草莓口味，參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份；陪同者小禮物 1 份（不含果醬）。單項照客人填的數量，披薩分草莓／海鮮口味。' +
           "<br />安排好的座位會存回試算表，家人打開都看得到同一份。" +
           "<br />下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；上午場單項 DIY 另算 60 位。</p>";
         html += msg;
@@ -1975,6 +2077,14 @@
             confirmOverId === "date:" + dateTarget.id + "|" + chosen);
           return;
         }
+        // 單項已確認切換收款（管理者，現場付款用）
+        var paidBtn = e.target.closest("[data-set-paid]");
+        if (paidBtn) {
+          var pp = paidBtn.getAttribute("data-set-paid").split("|");
+          var paidTarget = BOOKINGS.filter(function (x) { return String(x.id) === pp[0]; })[0];
+          if (paidTarget) setPaid(paidTarget, pp[1] === "1");
+          return;
+        }
         var statusBtn = e.target.closest("[data-set-status]");
         if (statusBtn) {
           var parts = statusBtn.getAttribute("data-set-status").split("|");
@@ -1991,7 +2101,7 @@
               return;
             }
             if (target.source === "package" && bridgeVersion < 4) {
-              cardWarn = { id: target.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v4 確定日期版並重新部署（選新版本），再回來確認。" };
+              cardWarn = { id: target.id, text: "⏰ 橋樑還是舊版，確定日期存不回試算表，所以先不確認。請管理者在電腦把 Apps Script 更新到 v5 恢復與收款版並重新部署（選新版本），再回來確認。" };
               notice = "";
               render();
               return;
@@ -2034,6 +2144,7 @@
               "\n" + whatText(b),
           "應收：" + money(b.amountDue) + (b.last5 ? "・匯款後五碼：" + b.last5 : "")
         ];
+        if (b.source === "diy" && b.status === "confirmed") lines.push("收款：" + (b.paid ? "已收款" : "未收款"));
         if (b.status === "confirmed" && b.table) lines.push("座位：" + b.table + " 桌");
         var text = lines.join("\n");
         function done() {
