@@ -493,7 +493,7 @@
         <button type="button" class="action" data-key="back">刪除</button>
         <button type="button" class="action confirm" data-key="confirm" style="grid-column: 1 / -1">確認進入</button>
       </div>
-      <p class="version">版本：12/26 版・陪同者小禮物（不含果醬）・可恢復預約・單項可標已收款（需橋樑 v5）・單項上午場 11:00 開始（下午 14:30 不變）・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
+      <p class="version">版本：12/27下午14:00版・套裝 14:00–15:30・單項上午 11:00／下午 14:00 開始・陪同者小禮物（不含果醬）・可恢復預約・單項可標已收款（需橋樑 v5）・單項材料逐列顯示（大人／小孩人數最後一行）・桌位表顯示每組材料與每桌總份數・電話長按撥打</p>
     </section>
 
     <main id="app" hidden>
@@ -572,7 +572,7 @@
       // 不再是快照。橋樑網址與通行碼（token）不以明文放在頁面裡，而是用密碼加密：
       // 家人密碼 6 碼解開 family（看預約＋安排座位，姓名由橋樑在伺服器端先遮罩），
       // 管理密碼 8 碼解開 manager（完整姓名、可改狀態、套裝確定日期和座位寫回試算表）。
-      // 套裝下午場與單項 DIY 下午場共用同 6 桌、一起算 60 位；上午單項另 60 位。
+      // 下午場共用同 6 桌、一起算 60 位：套裝 14:00–15:30、單項 DIY 14:00 開始；上午單項 11:00 開始，另算 60 位。
       // 加密參數：PBKDF2-SHA256 600000 次迭代導出 AES-256-GCM 金鑰，
       // salt 16 bytes、iv 12 bytes 隨機，data 為 base64(ciphertext||authTag)。
       // payload 格式：{ bridgeUrl, token }，manager 另有 sheetUrl。
@@ -684,6 +684,22 @@
         return dt.toISOString().slice(0, 10);
       }
 
+      // 下午場 12/27 起統一 14:00 開始：套裝 14:00–15:30、單項下午 14:00 開始。
+      // 舊表單回覆若還帶舊時間（套裝「14:30–16:00」、單項下午「14:30」，
+      // 含全形標點），讀進來就正規化成新時間，顯示／複製／座位標籤都不會再出現舊時間。
+      function normalizePackageSessionPref(v) {
+        return normalizeFullWidth(v || "")
+          .replace(/14\s*:\s*30\s*[-–—~]\s*16\s*:\s*00/g, "14:00–15:30");
+      }
+      // 單項時段正規化：上午統一 11:00 開始、下午統一 14:00 開始；
+      // 舊值（上午 10:00／10:30、下午 14:30／下午 2:30 等）一律顯示新時間。
+      function normalizeDiyTimeSlot(v) {
+        var raw = normalizeFullWidth(v || "").trim();
+        if (/上午|早上|(^|\D)(10|11)\s*:/.test(raw)) return "上午場 11:00 開始";
+        if (/下午|(^|\D)14\s*:|(^|\D)2\s*:/.test(raw)) return "下午場 14:00 開始";
+        return raw;
+      }
+
       // 橋樑回傳兩張工作表的原始列（含表頭列），欄位順序與彙總試算表一致：
       // 套裝報名：時間戳記/姓名/手機/LINE/場次/參加/陪同/未滿3歲/小朋友/後五碼/
       //   匯款金額/備註/確認事項/應收金額/匯款期限/逾期提醒/狀態（Q 欄）/座位桌號（R 欄）/
@@ -707,7 +723,7 @@
             rawTimestamp: row[0] == null ? "" : String(row[0]),
             submittedAt: formatSubmitted(row[0]),
             name: name, phone: phone, lineName: cellStr(row[3]),
-            sessionPref: cellStr(row[4]), eventDate: dateOfCell(row[18]), timeSlot: "14:30–16:00",
+            sessionPref: normalizePackageSessionPref(row[4]), eventDate: dateOfCell(row[18]), timeSlot: "14:00–15:30",
             participants: participants, companions: companions, toddlers: cellNum(row[7]),
             adults: 0, children: 0, items: [],
             amountDue: sheetAmount > 0 ? sheetAmount : participants * 600 + companions * 200,
@@ -735,7 +751,7 @@
             rawTimestamp: row[0] == null ? "" : String(row[0]),
             submittedAt: formatSubmitted(row[0]),
             name: name, phone: phone, lineName: cellStr(row[3]),
-            sessionPref: "", eventDate: dateOfCell(row[9]), timeSlot: cellStr(row[10]),
+            sessionPref: "", eventDate: dateOfCell(row[9]), timeSlot: normalizeDiyTimeSlot(row[10]),
             participants: 0, companions: 0, toddlers: 0,
             adults: cellNum(row[11]), children: cellNum(row[12]), items: items,
             amountDue: sheetAmount > 0 ? sheetAmount : computed,
@@ -835,7 +851,7 @@
             var sess = sessionOf(cur);
             if (cur.source === "package" && !dateStr) {
               busyId = null;
-              cardWarn = { id: b.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場還剩幾位。" };
+              cardWarn = { id: b.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場（套裝 14:00–15:30・單項 14:00 開始）還剩幾位。" };
               notice = "";
               render();
               return null;
@@ -896,7 +912,7 @@
           }
           notice = "已更新：" + (b.name || "這組客人") + " → " + STATUS_LABEL[nextStatus] +
             (nextStatus === "confirmed" && b.source === "package" && (opts.eventDate || b.eventDate)
-              ? "・確定日期 " + dateLabel(opts.eventDate || b.eventDate) + " 下午場"
+              ? "・確定日期 " + dateLabel(opts.eventDate || b.eventDate) + " 下午場套裝 14:00–15:30"
               : "") + "（已寫回試算表）";
           render();
           var wantDate = nextStatus === "confirmed" && b.source === "package"
@@ -1055,7 +1071,7 @@
             cur.eventDate = dateStr;
             seatPoolKey = poolOf(cur).key;
           }
-          notice = "已存確定日期：" + (b.name || "這組客人") + "・" + dateLabel(dateStr) + " 下午場（已寫回試算表）";
+          notice = "已存確定日期：" + (b.name || "這組客人") + "・" + dateLabel(dateStr) + " 下午場套裝 14:00–15:30（已寫回試算表）";
           render();
           loadBookings();
         }).catch(function (err) {
@@ -1223,8 +1239,8 @@
       }
       // 套裝時間分兩件事顯示，不要混成一句：
       // 1) 意願：客人表單填的週六／週日／都可以（表單選項本身含「下午場
-      //    14:30－16:00」，舊資料是 14:00－15:30、全形標點，甚至重複兩段，
-      //    先把所有「下午場／時間」片段拿掉，只判斷星期幾）。
+      //    14:00–15:30」；舊回覆的 14:30–16:00 已在讀取時正規化成新時間，
+      //    全形標點、甚至重複兩段也先把「下午場／時間」片段拿掉，只判斷星期幾）。
       // 2) 真的時間：管理確認時選的確定日期。有日期＝已確認時間（顯示日期），
       //    還沒選＝待確認時間。已確認日期後意願也要留著，才知道客人原本想哪天。
       function packagePrefText(b) {
@@ -1244,7 +1260,7 @@
       }
       // 卡片上的時間列：套裝只留意願一列。待確認／已確認時間、日期、
       // 下午場那段都不再重複寫在這裡，下面事實框就有
-      // 「待確認時間（下午場）／還沒選日期」或「已確認時間（下午場）／日期」。
+      // 「待確認時間（套裝 14:00–15:30）／還沒選日期」或「已確認時間（套裝 14:00–15:30）／日期」。
       // 單項 DIY 沒有週六週日意願、下面也沒有日期框，所以保留標籤一列、
       // 真正日期一列、上午場／下午場那段再換行一列，場次不要跟日期同行
       //（客人填的日期在農園確認前就是待確認時間）
@@ -1269,16 +1285,13 @@
       // 下午場那段也換行，不跟日期同一行
       function packageSessionText(b) {
         return "意願：" + packagePrefText(b) + "\n" + (b.eventDate
-          ? "已確認時間：" + dateLabel(b.eventDate) + "\n下午場 14:30–16:00"
-          : "待確認時間：還沒選確定日期\n下午場 14:30–16:00");
+          ? "已確認時間：" + dateLabel(b.eventDate) + "\n下午場套裝 14:00–15:30"
+          : "待確認時間：還沒選確定日期\n下午場套裝 14:00–15:30");
       }
-      // 單項 DIY 時段文字：新時間上午 11:00 開始、下午 14:30 開始。
-      // 舊資料填的是 10:00／10:30／14:00，也統一顯示新時間，不讓新舊混雜。
+      // 單項 DIY 時段文字（只用在單項，不套用到套裝）：上午 11:00 開始、
+      // 下午 14:00 開始。舊單項資料填的舊時間也統一顯示新時間（見 normalizeDiyTimeSlot）。
       function slotText(b) {
-        var raw = normalizeFullWidth(b.timeSlot || "").trim();
-        if (/上午|早上|(^|\D)(10|11)\s*[:：]/.test(raw)) return "上午場 11:00 開始";
-        if (/下午|(^|\D)14\s*[:：]|(^|\D)2\s*[:：]/.test(raw)) return "下午場 14:30 開始";
-        return raw;
+        return normalizeDiyTimeSlot(b.timeSlot || "");
       }
       function peopleCount(b) {
         return b.source === "package"
@@ -1337,8 +1350,8 @@
       }
 
       // 座位容量：共用同 6 桌（A–F），每桌 10 位，一場最多 60 位。
-      // 「一場」依日期＋上午／下午分：下午場套裝（管理確認時選的確定日期）
-      // 與單項 DIY 下午場合併一起算 60 位；上午場只有單項 DIY，另算 60 位。
+      // 「一場」依日期＋上午／下午分：下午場套裝 14:00–15:30（管理確認時選的
+      // 確定日期）與單項 DIY 下午 14:00 開始合併一起算 60 位；上午場只有單項，另算 60 位。
       // 還沒選確定日期的套裝不佔任何一場，確認前選好日期才計算。
       var TABLES = ["A", "B", "C", "D", "E", "F"];
       var TABLE_CAP = 10;
@@ -1357,7 +1370,8 @@
       function poolLabel(dateStr, sess, activity) {
         var act = activity || (sess === "下午場" ? "單項or套裝" : sess === "上午場" ? "單項" : "");
         return dateLabel(dateStr) + " " + sess +
-          (sess === "下午場" ? " 14:30" : sess === "上午場" ? " 11:00" : "") +
+          (sess === "下午場" ? "\n套裝 14:00–15:30・單項 14:00 開始"
+            : sess === "上午場" ? " 11:00 開始" : "") +
           (act ? "\n活動：" + act : "");
       }
       function activityTextFor(list) {
@@ -1411,7 +1425,9 @@
       function capacityHtml(dateStr, sess, party, excludeId) {
         var confirmedPeople = poolConfirmedPeople(poolKey(dateStr, sess), excludeId);
         var remain = SESSION_CAP - confirmedPeople;
-        var label = dateLabel(dateStr).replace("・", " ");
+        var sessLabel = sess === "下午場" ? "下午場（套裝 14:00–15:30・單項 14:00 開始）"
+          : sess === "上午場" ? "上午場 11:00 開始（單項）" : sess;
+        var label = dateLabel(dateStr).replace("・", " ") + "\n" + sessLabel;
         if (party <= remain) {
           return '<div class="capacity">🪑 ' + esc(label) + "\n已確認 " + confirmedPeople +
             " 人，剩 " + remain + " 位</div>";
@@ -1571,7 +1587,7 @@
         html += '<div class="fact"><span class="label">應收金額</span><span class="value">' + money(b.amountDue) + "</span></div>";
         if (b.source === "package") {
           html += '<div class="fact"><span class="label">' +
-            (b.eventDate ? "已確認時間（下午場）" : "待確認時間（下午場）") +
+            (b.eventDate ? "已確認時間（套裝 14:00–15:30）" : "待確認時間（套裝 14:00–15:30）") +
             '</span><span class="value' + (b.eventDate ? "" : " dim") + '">' +
             esc(b.eventDate ? shortDateLabel(b.eventDate) : "還沒選日期") + "</span></div>";
           html += '<div class="fact' + (b.last5 ? " hot" : "") + '"><span class="label">匯款後五碼</span><span class="value' + (b.last5 ? "" : " dim") + '">' + esc(b.last5 || "未填") + "</span></div>";
@@ -1604,11 +1620,11 @@
           // 顯示還剩幾位；滿了紅字提醒⏰喬時間，確認按鈕要再按一次才真的確認。
           if (b.source === "package" && (b.status === "pending_check" || b.status === "pending_payment")) {
             var extra = warnHtml || bridgeWarnHtml || (!selectedDate
-              ? '<div class="capacity warn">⏰ 請先選確定日期。選好後會顯示那天下午場還剩幾位，滿了要先跟客人喬時間。</div>'
+              ? '<div class="capacity warn">⏰ 請先選確定日期。選好後會顯示那天下午場（套裝 14:00–15:30・單項 14:00 開始）還剩幾位，滿了要先跟客人喬時間。</div>'
               : capacityHtml(selectedDate, "下午場", party, b.id));
             html += datePickerHtml(b, selectedDate,
-              "📅 確認前先選確定日期（下午場）",
-              "下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；確認時日期會存回試算表。",
+              "📅 確認前先選確定日期（套裝 14:00–15:30）",
+              "下午場共用同 6 桌、一起算 60 位：套裝 14:00–15:30、單項 DIY 14:00 開始；確認時日期會存回試算表。",
               extra);
           } else if (b.source === "diy" && b.status === "pending_confirm") {
             // 單項確認前一樣先看那一場剩幾位：下午場與套裝合併算，上午場另算 60 位
@@ -1621,7 +1637,8 @@
             var extra2 = warnHtml || bridgeWarnHtml || (!selectedDate
               ? '<div class="capacity warn">⏰ 這組已確認但還沒選確定日期，選好存起來才會進座位安排。</div>'
               : selectedDate === b.eventDate
-                ? '<div class="capacity">🪑 ' + esc(dateLabel(b.eventDate).replace("・", " ")) + "\n已確認 " +
+                ? '<div class="capacity">🪑 ' + esc(dateLabel(b.eventDate).replace("・", " ")) +
+                  "\n下午場（套裝 14:00–15:30・單項 14:00 開始）\n已確認 " +
                   poolConfirmedPeople(poolKey(b.eventDate, "下午場")) + " 人，剩 " +
                   Math.max(SESSION_CAP - poolConfirmedPeople(poolKey(b.eventDate, "下午場")), 0) +
                   " 位</div>"
@@ -1629,8 +1646,8 @@
             var dateOverLabel = confirmOverId === "date:" + b.id + "|" + selectedDate
               ? "⏰ 滿了，確定還是改這天？" : null;
             var picker = datePickerHtml(b, selectedDate,
-              b.eventDate ? "📅 改確定日期（下午場）" : "📅 補選確定日期（下午場）",
-              "下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位。",
+              b.eventDate ? "📅 改確定日期（套裝 14:00–15:30）" : "📅 補選確定日期（套裝 14:00–15:30）",
+              "下午場共用同 6 桌、一起算 60 位：套裝 14:00–15:30、單項 DIY 14:00 開始。",
               extra2) +
               '<div class="card-actions"><button type="button" class="primary" data-set-date="' +
               esc(b.id) + '"' + (busy || !selectedDate ? " disabled" : "") + ">" +
@@ -1638,7 +1655,7 @@
             html += b.eventDate
               ? '<details class="date-edit"' +
                 ((selectedDate && selectedDate !== b.eventDate) || warnHtml ? " open" : "") +
-                "><summary>📅 改確定日期（目前 " + esc(shortDateLabel(b.eventDate)) + "）</summary>" +
+                "><summary>📅 改確定日期（目前 " + esc(shortDateLabel(b.eventDate)) + "・套裝 14:00–15:30）</summary>" +
                 picker + "</details>"
               : picker;
           } else if (warnHtml) {
@@ -1705,8 +1722,8 @@
       function renderSeat() {
         var el = document.getElementById("seat-body");
         var head = '<h2 class="seat-title">🪑 座位安排</h2>' +
-          '<p class="seat-hint">上午場60人<br />只有單項<br /><br />' +
-          "下午場60人<br />包含單項與套裝</p>";
+          '<p class="seat-hint">上午場 60 人<br />只有單項・11:00 開始<br /><br />' +
+          "下午場 60 人<br />包含單項與套裝<br />套裝 14:00–15:30<br />單項 14:00 開始</p>";
         var msg = seatMsg ? '<div class="seat-msg" role="status">' + esc(seatMsg) + "</div>" : "";
         if (loadState === "loading" && BOOKINGS.length === 0) {
           el.innerHTML = head +
@@ -1771,7 +1788,7 @@
         if (isNoDate) {
           html += '<div class="capacity full">⏰ 這幾組已確認，但還沒選確定日期，先不排桌。' +
             (mode === "manager"
-              ? "請回「預約清單」在卡片上補選確定日期，存好後就會進那天下午場的座位安排。"
+              ? "請回「預約清單」在卡片上補選確定日期，存好後就會進那天下午場（套裝 14:00–15:30）的座位安排。"
               : "請管理者先選好確定日期，之後就能在這裡排座位。") + "</div>";
         }
         html += '<h3 class="seat-h">還沒安排的客人（' + waiting.length + " 組）</h3>";
@@ -1787,7 +1804,7 @@
           }).join("") + "</div>";
         }
         if (isNoDate) {
-          html += '<p class="seat-note">桌子是依日期＋場次算的：下午場套裝＋單項共用同 6 桌 60 位，上午場單項另 60 位。</p>';
+          html += '<p class="seat-note">桌子是依日期＋場次算的：下午場共用同 6 桌 60 位（套裝 14:00–15:30、單項 14:00 開始），上午場單項 11:00 開始、另 60 位。</p>';
           html += msg;
           el.innerHTML = html;
           return;
@@ -1828,7 +1845,7 @@
 
         html += '<p class="seat-note">材料算法：套裝一律草莓口味，參加者每人草莓披薩、草莓盆栽、草莓果醬、記錄卡各 1 份；陪同者小禮物 1 份（不含果醬）。單項照客人填的數量，披薩分草莓／海鮮口味。' +
           "<br />安排好的座位會存回試算表，家人打開都看得到同一份。" +
-          "<br />下午場套裝＋單項 DIY 共用同 6 桌、一起算 60 位；上午場單項 DIY 另算 60 位。</p>";
+          "<br />下午場共用同 6 桌、一起算 60 位（套裝 14:00–15:30、單項 DIY 14:00 開始）；上午場單項 DIY 11:00 開始、另算 60 位。</p>";
         html += msg;
         el.innerHTML = html;
       }
@@ -1843,7 +1860,7 @@
         sheetLink.hidden = !isManager;
         if (isManager && SHEET_URL) sheetLink.href = SHEET_URL;
         document.getElementById("footer-note").innerHTML = isManager
-          ? "套裝核對匯款正確後，先在卡片上選確定日期再確認，日期和狀態會一起寫回試算表。<br />下午場套裝＋單項共用同 6 桌 60 位，確認前會顯示還剩幾位，滿了會提醒喬時間。連結和密碼請勿轉傳給客人。"
+          ? "套裝核對匯款正確後，先在卡片上選確定日期再確認，日期和狀態會一起寫回試算表。<br />下午場共用同 6 桌 60 位（套裝 14:00–15:30、單項 14:00 開始），確認前會顯示還剩幾位，滿了會提醒喬時間。連結和密碼請勿轉傳給客人。"
           : "這頁是給家人管理者看的，連結和密碼請勿轉傳給客人。<br />座位安排點上方「🪑 座位安排」；核對匯款、改狀態請用管理密碼進入。";
 
         var noticeEl = document.getElementById("notice");
@@ -1897,9 +1914,9 @@
               ? dayList.length + " 組預約，共 " +
                 dayList.reduce(function (s, b) { return s + peopleCount(b); }, 0) + " 人"
               : "這天還沒有預約") +
-            "<br /><br />上午場 11:00" +
+            "<br /><br />上午場 11:00 開始（單項）" +
             "<br />已確認 " + amPeople + " 人・還剩 " + Math.max(SESSION_CAP - amPeople, 0) + " 位" +
-            "<br /><br />下午場 14:30" +
+            "<br /><br />下午場（套裝 14:00–15:30・單項 14:00 開始）" +
             "<br />已確認 " + pmPeople + " 人・還剩 " + Math.max(SESSION_CAP - pmPeople, 0) + " 位";
         } else {
           dateSummary.textContent = "目前看全部日期。點「今天預約」只看今天，或用下方選日期看任何一天。";
@@ -2095,7 +2112,7 @@
             var chosenDate = target.source === "package"
               ? (confirmDates[target.id] || target.eventDate || "") : (target.eventDate || "");
             if (target.source === "package" && !chosenDate) {
-              cardWarn = { id: target.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場還剩幾位，滿了要先跟客人喬時間。" };
+              cardWarn = { id: target.id, text: "⏰ 請先選確定日期，再按確認。選好後會顯示那天下午場（套裝 14:00–15:30・單項 14:00 開始）還剩幾位，滿了要先跟客人喬時間。" };
               notice = "";
               render();
               return;
